@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { RULES, ruleById, rulesFor } from "../src/lib/legal/rules.ts";
 import { checkDuration, checkWage } from "../src/lib/legal/checks.ts";
+import { amountsIn, statesMonthlyPay } from "../src/lib/legal/pay.ts";
 import { minimumWageFor } from "../src/lib/legal/wages.ts";
 import ump from "../data/wages/ump-2026.json" with { type: "json" };
 
@@ -90,4 +91,27 @@ test("the 2026 UMP list has 37 provinces with plausible amounts", () => {
   const keys = ["Aceh", "Bali", "Papua Barat Daya", "Jawa Barat"];
   for (const k of keys) assert.ok(minimumWageFor(k), k);
   assert.equal(minimumWageFor("Jawa Barat")?.amount, 2_317_601);
+});
+
+test("amountsIn reads Indonesian and English pay figures", () => {
+  assert.deepEqual(amountsIn("Gaji Rp4.500.000,- per bulan"), [4_500_000]);
+  assert.deepEqual(amountsIn("Salary IDR 5,000,000"), [5_000_000]);
+  assert.deepEqual(amountsIn("gaji 4,5 juta"), [4_500_000]);
+  assert.deepEqual(amountsIn("gaji 1,5 - 2 juta"), [1_500_000, 2_000_000]);
+  assert.deepEqual(amountsIn("Rp 500 ribu s/d Rp 750rb"), [500_000, 750_000]);
+  assert.deepEqual(amountsIn("3500000"), [3_500_000]);
+});
+
+test("statesMonthlyPay accepts only a monthly basic pay that the ad really states", () => {
+  const states = (monthly: number, quote: string, ad = quote) => statesMonthlyPay(monthly, quote, ad);
+  assert.ok(states(500_000, "Gaji Rp500.000 per bulan"));
+  assert.ok(states(1_500_000, "Gaji 1,5 - 2 juta"));
+  assert.ok(!states(500_000, "Gaji Rp5.000.000 per bulan"), "a number the quote does not state");
+  assert.ok(!states(150_000, "Upah Rp150.000 per hari"));
+  assert.ok(!states(150_000, "Upah Rp150.000", "Upah Rp150.000/hari"));
+  assert.ok(!states(4_000_000, "Gaji pokok Rp4.000.000", "Gaji pokok Rp4.000.000 + tunjangan tetap Rp2.000.000"));
+  assert.ok(!states(1_500_000, "Gaji Rp1.500.000", "Kasir part time. Gaji Rp1.500.000"));
+  assert.ok(!states(1_000_000, "Rp1.000.000 per bulan", "Program magang. Rp1.000.000 per bulan"));
+  assert.ok(states(500_000, "Gaji Rp500.000", "Staf internal. Gaji Rp500.000 per bulan"));
+  assert.ok(!states(500_000, "Gaji Rp500.000", "Gaji kompetitif"), "a quote that is not in the ad");
 });

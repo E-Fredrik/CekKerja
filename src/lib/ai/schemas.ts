@@ -16,6 +16,9 @@ export const AdResult = z.object({
   company: z.string(),
   flags: z.array(Flag),
   inclusiveRewrite: z.string().describe("The ad rewritten without exclusionary criteria"),
+  monthlyWage: z.number().nullable().describe("Lowest monthly pay the ad states, in rupiah, else null"),
+  wageQuote: z.string().nullable().describe("Exact text from the job ad that states that pay, else null"),
+  province: z.string().nullable().describe("Indonesian province of the work location, in Indonesian, else null"),
 });
 
 export const Clause = z.object({

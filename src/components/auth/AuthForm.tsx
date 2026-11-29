@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useEmailCheck } from "@/components/auth/useEmailCheck.ts";
@@ -60,7 +59,6 @@ function FieldError({ id, message }: { id: string; message: string }) {
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const { t, lang } = useLang();
-  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const a = t.auth;
   const signup = mode === "signup";
@@ -137,8 +135,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       focusFirst("[data-step] input:not([hidden])");
       return;
     }
-    router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
-    router.refresh();
+    window.location.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
   }
 
   async function resendCode() {

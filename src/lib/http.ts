@@ -24,6 +24,8 @@ export class SignInNeeded extends BadRequest {
 export const langOf = (v: unknown): Lang => (v === "en" ? "en" : "id");
 export const modeOf = (v: unknown): Mode => (v === "smart" ? "smart" : "fast");
 
+export const allowedMode = (mode: Mode, smartAllowed: boolean): Mode => (smartAllowed ? mode : "fast");
+
 export function checkFile(file: unknown, label: string): File {
   if (!(file instanceof File) || file.size === 0) throw new BadRequest(`${label}: file is missing`, "fileMissing");
   if (!UPLOAD_TYPES.includes(file.type)) throw new BadRequest(`${label}: use PDF, PNG, JPG or WEBP`, "fileType");
@@ -31,10 +33,10 @@ export function checkFile(file: unknown, label: string): File {
   return file;
 }
 
-export function handle(fn: (req: Request) => Promise<unknown>) {
-  return async (req: Request) => {
+export function handle<Args extends unknown[]>(fn: (req: Request, ...args: Args) => Promise<unknown>) {
+  return async (req: Request, ...args: Args) => {
     try {
-      return Response.json(await fn(req));
+      return Response.json(await fn(req, ...args));
     } catch (e) {
       const status = e instanceof SignInNeeded ? 401 : e instanceof BadRequest ? 400 : 500;
       if (status === 500) console.error(e);

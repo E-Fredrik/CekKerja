@@ -3,12 +3,17 @@ import { generateJson } from "../../../lib/ai/gemini.ts";
 import { AdResult, type Flag } from "../../../lib/ai/schemas.ts";
 import { BadRequest, langOf, type Lang } from "../../../lib/http.ts";
 import { strings } from "../../../lib/i18n.ts";
+import { checkWage } from "../../../lib/legal/checks.ts";
+import { rupiah } from "../../../lib/legal/number-line.ts";
+import { statesMonthlyPay } from "../../../lib/legal/pay.ts";
 import { ruleById, rulesFor } from "../../../lib/legal/rules.ts";
+import { lowestMinimumWage, minimumWageFor } from "../../../lib/legal/wages.ts";
 import { ScrapeError } from "../../../lib/scraper/errors.ts";
 import { readPage } from "../../../lib/scraper/scrapling.ts";
 
 export const MIN_AD_CHARS = 30;
 export const MAX_AD_CHARS = 20_000;
+const MIN_PLAUSIBLE_MONTHLY_WAGE = 50_000;
 
 export const AdRequest = z
   .object({
@@ -21,7 +26,8 @@ export const AdRequest = z
 
 export type AdRequest = z.infer<typeof AdRequest>;
 export type CheckedFlag = Flag & { source: string | null };
-export type AdCheck = Omit<AdResult, "flags"> & { flags: CheckedFlag[]; adText: string; sourceUrl: string | null };
+type WageFacts = Pick<AdResult, "monthlyWage" | "wageQuote" | "province">;
+export type AdCheck = Omit<AdResult, "flags" | keyof WageFacts> & { flags: CheckedFlag[]; adText: string; sourceUrl: string | null };
 
 type Deps = {
   generate?: typeof generateJson;
@@ -71,6 +77,7 @@ export function systemPrompt(lang: Lang) {
     "Each flag's quote must be copied exactly, word for word, from the ad. Do not flag normal skill or education requirements.",
     "Never invent laws, articles or numbers. Do not judge wages and do not say whether pay is below the minimum wage, in flags, summary or inclusiveRewrite; plain code does that.",
     "Results are possible violations for learning, not legal advice.",
+    "Report the pay as facts: monthlyWage is the lowest monthly amount in rupiah the ad states for an employee job, wageQuote is the exact words that state it, and province is the province of the work location, worked out from a city the ad names, and null when the ad names no place or the job is remote. Use null for monthlyWage and wageQuote when the pay is an internship allowance, is daily, hourly, weekly, per project or commission only, or when no amount is stated.",
     `Write summary, explanation, questionToAsk and inclusiveRewrite in ${language}. The inclusive rewrite keeps the job duties and removes or neutralises the flagged criteria.`,
     "",
     "Rules:",
@@ -90,9 +97,26 @@ export function keepGroundedFlags(flags: Flag[], adText: string): CheckedFlag[] 
     });
 }
 
+export function wageFlag({ monthlyWage, wageQuote, province }: WageFacts, adText: string, lang: Lang): CheckedFlag | null {
+  if (!monthlyWage || monthlyWage < MIN_PLAUSIBLE_MONTHLY_WAGE) return null;
+  const quote = wageQuote?.trim() ?? "";
+  if (!statesMonthlyPay(monthlyWage, quote, adText)) return null;
+  const local = minimumWageFor(province);
+  const floor = local ?? lowestMinimumWage();
+  if (checkWage(monthlyWage, floor.amount)?.verdict !== "red") return null;
+  const words = strings[lang].lowongan;
+  const explanation = (local ? words.wageBelow : words.wageBelowAll)
+    .replace("{found}", rupiah(monthlyWage))
+    .replace("{limit}", rupiah(floor.amount))
+    .replace("{basis}", floor.label);
+  const source = ruleById("minimum-wage")?.source ?? null;
+  return { ruleId: "minimum-wage", verdict: "red", quote, explanation, questionToAsk: words.wageQuestion, source };
+}
+
 export async function analyzeAd(req: AdRequest, deps: Deps = {}): Promise<AdCheck> {
   const { text, sourceUrl } = await readAd(req, deps.fetch);
   const generate = deps.generate ?? generateJson;
-  const result = await generate(AdResult, systemPrompt(req.lang), [{ text: `<job_ad>\n${text}\n</job_ad>` }], req.mode);
-  return { ...result, flags: keepGroundedFlags(result.flags, text), adText: text, sourceUrl };
+  const { monthlyWage, wageQuote, province, flags, ...result } = await generate(AdResult, systemPrompt(req.lang), [{ text: `<job_ad>\n${text}\n</job_ad>` }], req.mode);
+  const low = wageFlag({ monthlyWage, wageQuote, province }, text, req.lang);
+  return { ...result, flags: [...(low ? [low] : []), ...keepGroundedFlags(flags, text)], adText: text, sourceUrl };
 }

@@ -53,7 +53,7 @@ test("modelsFor: fast uses only Flash-Lite, smart tries Flash then falls back to
 
 test("schemas reject an unknown verdict and accept a valid ad result", () => {
   const flag = { quote: "Usia maks 25", verdict: "red", ruleId: "age", explanation: "x", questionToAsk: "y" };
-  const ad = { summary: "s", role: "r", company: "c", flags: [flag], inclusiveRewrite: "w" };
+  const ad = { summary: "s", role: "r", company: "c", flags: [flag], inclusiveRewrite: "w", monthlyWage: null, wageQuote: null, province: null };
   assert.equal(AdResult.parse(ad).flags[0].verdict, "red");
   assert.throws(() => AdResult.parse({ ...ad, flags: [{ ...flag, verdict: "orange" }] }));
 });

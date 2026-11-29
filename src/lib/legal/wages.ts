@@ -38,8 +38,18 @@ export function provinceKey(name: string): string {
 
 const BY_KEY = new Map(Object.entries(ump.provinces).map(([name, amount]) => [provinceKey(name), { name, amount }]));
 
+const minimumWage = ({ name, amount }: { name: string; amount: number }): MinimumWage => ({
+  amount,
+  place: name,
+  label: `${ump.kind} ${name} ${ump.year}`,
+  url: ump.url,
+});
+
 export function minimumWageFor(province: string | null): MinimumWage | null {
   const found = province ? BY_KEY.get(provinceKey(province)) : undefined;
-  if (!found) return null;
-  return { amount: found.amount, place: found.name, label: `${ump.kind} ${found.name} ${ump.year}`, url: ump.url };
+  return found ? minimumWage(found) : null;
+}
+
+export function lowestMinimumWage(): MinimumWage {
+  return minimumWage([...BY_KEY.values()].reduce((low, next) => (next.amount < low.amount ? next : low)));
 }

@@ -1,12 +1,16 @@
+import { loadPlanStatus } from "../../../lib/billing/plan.ts";
 import { signedInUserId } from "../../../lib/cv/store.ts";
 import { routeSupabase } from "../../../lib/db/server.ts";
-import { BadRequest, handle } from "../../../lib/http.ts";
+import { allowedMode, BadRequest, handle } from "../../../lib/http.ts";
 import { matchCv, parseMatchForm } from "../../../lib/match/match.ts";
 
 export const POST = handle(async (req) => {
-  await signedInUserId(await routeSupabase());
+  const db = await routeSupabase();
+  const userId = await signedInUserId(db);
   const form = await req.formData().catch(() => {
     throw new BadRequest("Send the job ad, CV and portfolio as a form");
   });
-  return matchCv(parseMatchForm(form));
+  const input = parseMatchForm(form);
+  const smartAllowed = input.mode === "smart" && (await loadPlanStatus(db!, userId)).isPremium;
+  return matchCv({ ...input, mode: allowedMode(input.mode, smartAllowed) });
 });
