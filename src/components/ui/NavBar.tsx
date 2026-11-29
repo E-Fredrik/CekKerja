@@ -35,8 +35,8 @@ function NavLinks({ links, pathname }: { links: { href: string; label: string }[
         key={href}
         href={href}
         aria-current={current ? "page" : undefined}
-        className={`rounded-sm border-2 px-3 py-1.5 text-[15px] font-[800] whitespace-nowrap transition-colors focus-visible:outline-spot ${
-          current ? "border-on-spot bg-spot text-on-spot -rotate-2" : "border-transparent text-on-shell-soft hover:text-on-shell"
+        className={`rounded-sm border-2 px-2 py-1 text-[14px] font-[800] sm:px-3 sm:py-1.5 sm:text-[15px] whitespace-nowrap transition-colors focus-visible:outline-spot ${
+          current ? "border-on-spot bg-spot text-on-spot" : "border-transparent text-on-shell-soft hover:text-on-shell"
         }`}
       >
         {label}
@@ -57,15 +57,13 @@ export function NavBar() {
   const pathname = usePathname();
   const { user, ready, signOut } = useSession();
 
-  const links = user
-    ? [
-        { href: "/lowongan", label: t.nav.lowongan },
-        { href: "/kontrak", label: t.nav.kontrak },
-        { href: "/interview", label: t.nav.interview },
-        { href: "/riwayat", label: t.nav.riwayat },
-        { href: "/premium", label: t.nav.premium },
-      ]
-    : [{ href: "/premium", label: t.nav.premium }];
+  const links = [
+    { href: "/lowongan", label: t.nav.lowongan },
+    { href: "/kontrak", label: t.nav.kontrak },
+    { href: "/interview", label: t.nav.interview },
+    { href: "/riwayat", label: t.nav.riwayat },
+    { href: "/premium", label: t.nav.premium },
+  ];
 
   const langOptions = [
     { value: "id" as Lang, label: t.lang.id },
@@ -94,7 +92,7 @@ export function NavBar() {
 
           <nav
             aria-label="Navigasi utama"
-            className="hidden min-[720px]:flex min-w-0 items-center gap-1 overflow-x-auto py-1"
+            className="hidden xl:flex min-w-0 items-center gap-1"
           >
             <NavLinks links={links} pathname={pathname} />
           </nav>
@@ -142,13 +140,11 @@ export function NavBar() {
         </div>
       </div>
 
-      {links.length > 0 && (
-      <nav aria-label="Navigasi utama" className="min-[720px]:hidden overflow-x-auto border-t border-on-shell/20">
-        <div className="flex w-max items-center gap-1 px-4 py-2">
+      <nav aria-label="Navigasi utama" className="xl:hidden border-t border-on-shell/20">
+        <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 px-2 py-2">
           <NavLinks links={links} pathname={pathname} />
         </div>
       </nav>
-      )}
     </motion.header>
   );
 }

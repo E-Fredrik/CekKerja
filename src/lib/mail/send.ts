@@ -4,6 +4,7 @@ export interface MailPayload {
   subject: string;
   html: string;
   text?: string;
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 }
 
 export function createMailerTransport() {
@@ -39,6 +40,7 @@ export async function sendMail(to: string, mail: MailPayload): Promise<{ message
     subject: mail.subject,
     html: mail.html,
     text: mail.text,
+    attachments: mail.attachments,
   });
 
   return { messageId: info.messageId };

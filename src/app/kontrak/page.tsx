@@ -4,8 +4,9 @@ import { useState, type FormEvent } from "react";
 import type { CheckedClause, ContractCheck } from "@/lib/ai/analyze.ts";
 import type { Verdict } from "@/lib/ai/schemas.ts";
 import type { Mode } from "@/lib/ai/gemini.ts";
+import { DocumentView } from "./document-view.tsx";
 import { Button } from "@/components/ui/Button.tsx";
-import { EmailResult } from "@/components/ui/EmailResult.tsx";
+import { ExportResult } from "@/components/ui/ExportResult.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
@@ -14,10 +15,12 @@ import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import type { NumberFinding } from "@/lib/legal/checks.ts";
+import { numberLine } from "@/lib/legal/number-line.ts";
 import { UMP_SOURCE_URL } from "@/lib/legal/wages.ts";
 import { useCheck } from "@/components/ui/useCheck.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
-import { CaseAside } from "@/components/ui/CaseAside.tsx";
+import { Steps } from "@/components/ui/Steps.tsx";
+import { VerdictLegend } from "@/components/landing/VerdictLegend.tsx";
 
 const VERDICT_ORDER: Record<Verdict, number> = { red: 0, yellow: 1, green: 2 };
 
@@ -46,12 +49,13 @@ export default function KontrakPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 pb-14">
-      <PageHeader title={t.kontrak.title} intro={t.kontrak.intro} />
+      <PageHeader scene="contract" title={t.kontrak.title} intro={t.kontrak.intro} />
 
       {state.status === "done" ? (
-        <Result check={state.result} fileName={file?.name ?? ""} onAgain={startOver} />
+        <Result check={state.result} file={file} onAgain={startOver} />
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-8">
         <form onSubmit={submit} className={`${SURFACE} flex flex-col gap-4`}>
           <p className="text-[16px] font-[600] text-ink">{t.kontrak.upload}</p>
           <FileDrop onFile={setFile} disabled={state.status === "pending"} />
@@ -77,7 +81,16 @@ export default function KontrakPage() {
             </Button>
           </div>
         </form>
-        <CaseAside />
+        <section className="panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="legend-title">
+          <h2 id="legend-title" className="text-title-2 text-ink">{t.landing.legendLabel}</h2>
+          <VerdictLegend active={null} row />
+        </section>
+        </div>
+        <aside className="night halftone flex flex-col gap-5 overflow-hidden rounded-lg border-[3px] border-edge p-5 shadow-(--shadow-surface) sm:p-7" aria-labelledby="steps-title">
+          <h2 id="steps-title" className="text-title-1">{t.landing.howHeading}</h2>
+          <Steps />
+          <p className="mt-auto text-callout text-on-shell-soft">{t.landing.trustNote}</p>
+        </aside>
         </div>
       )}
 
@@ -86,8 +99,10 @@ export default function KontrakPage() {
   );
 }
 
-function Result({ check, fileName, onAgain }: { check: ContractCheck; fileName: string; onAgain: () => void }) {
+function Result({ check, file, onAgain }: { check: ContractCheck; file: File | null; onAgain: () => void }) {
   const { t } = useLang();
+  const fileName = file?.name ?? "";
+  const { document: reviewed, ...exported } = check;
   const [copied, setCopied] = useState(false);
   const clauses = check.clauses
     .map((c, i) => ({ c, i }))
@@ -120,7 +135,14 @@ function Result({ check, fileName, onAgain }: { check: ContractCheck; fileName: 
 
       <p className="panel px-5 py-4 text-body text-ink">{check.summary}</p>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      {reviewed && file ? (
+        <DocumentView file={file} document={reviewed} clauses={check.clauses} numberChecks={check.numberChecks} />
+      ) : (
+        <Notice variant="limit">{t.kontrak.doc.noHighlight}</Notice>
+      )}
+
+      <div className={`grid items-start gap-8 ${reviewed ? "" : "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"}`}>
+      {!reviewed && (
       <section className={SURFACE} aria-labelledby="findings-title">
         <h2 id="findings-title" className="text-title-2 text-ink mb-6">
           {t.kontrak.findings}
@@ -129,6 +151,7 @@ function Result({ check, fileName, onAgain }: { check: ContractCheck; fileName: 
           <ClauseFinding key={i} clause={c} code={`K-${String(i + 1).padStart(2, "0")}`} />
         ))}
       </section>
+      )}
 
       <div className="flex min-w-0 flex-col gap-8">
       {check.numberChecks.length > 0 && <NumberChecks findings={check.numberChecks} />}
@@ -143,7 +166,7 @@ function Result({ check, fileName, onAgain }: { check: ContractCheck; fileName: 
         </section>
       )}
 
-      <EmailResult kind="contract" result={{ ...check, clauses: check.clauses.map((c) => ({ ...c, citations: [], related: null })) }} />
+      <ExportResult kind="contract" result={{ ...exported, clauses: check.clauses.map((c) => ({ ...c, citations: [], related: null })) }} />
 
       <div className="flex flex-wrap gap-3">
         {check.negotiationMessage && (
@@ -161,20 +184,9 @@ function Result({ check, fileName, onAgain }: { check: ContractCheck; fileName: 
   );
 }
 
-const rupiah = (n: number) => n.toLocaleString("id-ID");
-
 function NumberChecks({ findings }: { findings: NumberFinding[] }) {
   const { t } = useLang();
   const k = t.kontrak;
-  const line = (f: NumberFinding) => {
-    const template =
-      f.ruleId === "minimum-wage" ? (f.verdict === "red" ? k.wageBelow : k.wageAbove) : f.verdict === "red" ? k.lengthOver : k.lengthOk;
-    const money = f.ruleId === "minimum-wage";
-    return template
-      .replace("{found}", money ? rupiah(f.found) : String(f.found))
-      .replace("{limit}", money ? rupiah(f.limit) : String(f.limit))
-      .replace("{basis}", f.basis ?? "");
-  };
   return (
     <section className={`${SURFACE} flex flex-col gap-4`} aria-labelledby="numbers-title">
       <div className="flex flex-col gap-1">
@@ -189,7 +201,7 @@ function NumberChecks({ findings }: { findings: NumberFinding[] }) {
             <span className="shrink-0 mt-0.5">
               <VerdictSign verdict={f.verdict} size={20} />
             </span>
-            <span>{line(f)}</span>
+            <span>{numberLine(f, k)}</span>
           </li>
         ))}
       </ul>

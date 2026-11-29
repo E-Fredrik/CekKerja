@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { CaseFile } from "@/components/landing/CaseFile.tsx";
 import { CountUp } from "@/components/landing/CountUp.tsx";
-import { VerdictLegend } from "@/components/landing/VerdictLegend.tsx";
 import { LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
 import { Magnifier } from "@/components/ui/Magnifier.tsx";
@@ -95,16 +94,15 @@ export default function Home() {
           <h2 id="demo-title" className="text-title-1 text-ink">{l.demoHeading}</h2>
           <p className="text-body text-ink-soft">{l.demoSubheading}</p>
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-          <div className="flex flex-col gap-6 lg:sticky lg:top-24">
-            <SummaryPlate headline={l.heroPlateHeadline} documentLabel={l.heroPlateLabel} red={1} yellow={1} green={1} />
-            <div className="panel p-5">
-              <VerdictLegend active={null} />
-            </div>
-          </div>
-          <div className="panel p-5 sm:p-7">
+        <SummaryPlate headline={l.heroPlateHeadline} documentLabel={l.heroPlateLabel} red={1} yellow={1} green={1} />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="panel p-5 sm:p-6">
             <Finding verdict="red" code={l.demoRedCode} title={l.demoRedTitle} quote={l.demoRedQuote} reason={l.demoRedReason} legalBasis={l.demoRedBasis} question={l.demoRedQuestion} />
+          </div>
+          <div className="panel p-5 sm:p-6">
             <Finding verdict="yellow" code={l.demoYellowCode} title={l.demoYellowTitle} quote={l.demoYellowQuote} reason={l.demoYellowReason} legalBasis={l.demoYellowBasis} question={l.demoYellowQuestion} />
+          </div>
+          <div className="panel p-5 sm:p-6">
             <Finding verdict="green" code={l.demoGreenCode} title={l.demoGreenTitle} quote={l.demoGreenQuote} reason={l.demoGreenReason} legalBasis={l.demoGreenBasis} />
           </div>
         </div>
