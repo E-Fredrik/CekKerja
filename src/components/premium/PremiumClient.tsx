@@ -189,8 +189,8 @@ export function PremiumClient() {
   const premiumMeta = formattedUntil ? p.premiumActiveUntil.replace("{date}", formattedUntil) : undefined;
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 pb-16 sm:px-6 lg:px-8">
-      <PageHeader title={p.title} intro={p.lead} width="narrow" />
+    <div className="wrap flex flex-col gap-8 pb-14">
+      <PageHeader title={p.title} intro={p.lead} />
 
       {!ready || (user && !fetched && !info) ? (
         <p role="status" className="text-body text-ink-soft">
@@ -209,7 +209,7 @@ export function PremiumClient() {
 
       {notice && <Notice variant={notice.variant}>{notice.text}</Notice>}
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
         <PlanCard
           name={p.freeName}
           price={p.freePrice}

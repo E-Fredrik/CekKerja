@@ -37,15 +37,15 @@ export function PlanCard({
   return (
     <section
       className={[
-        "flex flex-col justify-between gap-6 rounded-lg bg-surface p-6 sm:p-8 shadow-(--shadow-surface)",
-        highlighted ? "border-2 border-sign-blue" : "",
+        "panel flex flex-col justify-between gap-6 p-6 sm:p-8",
+        highlighted ? "bg-brand-wash" : "",
       ].join(" ")}
     >
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-title-2 text-ink">{name}</h2>
           {current && currentBadge && (
-            <span className="rounded-full bg-brand-wash px-3 py-1 text-footnote font-[650] text-sign-blue">
+            <span className="tag">
               {currentBadge}
             </span>
           )}

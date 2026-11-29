@@ -1,22 +1,23 @@
 import type { Ref } from "react";
+import { Magnifier } from "@/components/ui/Magnifier.tsx";
 
 type PageHeaderProps = {
   title: string;
   intro?: string;
   titleRef?: Ref<HTMLHeadingElement>;
-  width?: "wide" | "narrow";
 };
 
-export function PageHeader({ title, intro, titleRef, width = "wide" }: PageHeaderProps) {
+export function PageHeader({ title, intro, titleRef }: PageHeaderProps) {
   return (
-    <header className="gantry">
-      <div className={`mx-auto px-4 sm:px-6 lg:px-8 ${width === "wide" ? "max-w-[76rem]" : "max-w-4xl"}`}>
-        <div className="gantry-sign flex w-fit max-w-full flex-col gap-4 lg:max-w-[52rem]">
-          <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="text-large-title text-on-gantry text-balance">
+    <header className="bleed night halftone speedlines overflow-hidden [--focus-x:85%] [--focus-y:50%]">
+      <div className="wrap flex items-center justify-between gap-8 py-7 sm:py-9">
+        <div className="flex min-w-0 flex-col items-start gap-4">
+          <h1 ref={titleRef} tabIndex={titleRef ? -1 : undefined} className="text-large-title text-balance">
             {title}
           </h1>
-          {intro && <p className="text-body text-on-gantry-soft max-w-[60ch] text-pretty">{intro}</p>}
+          {intro && <p className="panel max-w-[62ch] px-4 py-3 text-body text-ink text-pretty">{intro}</p>}
         </div>
+        <Magnifier className="hidden w-44 shrink-0 rotate-6 md:block lg:mr-10 lg:w-52" />
       </div>
     </header>
   );

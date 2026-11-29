@@ -71,8 +71,8 @@ export function FileDrop({ onFile, disabled = false }: FileDropProps) {
         onDrop={onDrop}
         aria-label={t.fileDrop.idle}
         className={[
-          "flex flex-col items-center justify-center gap-2 w-full min-h-[120px] rounded-md",
-          "border-[1.5px] border-dashed border-line-strong px-4 py-6",
+          "flex flex-col items-center justify-center gap-2 w-full min-h-[168px] rounded-md",
+          "border-[3px] border-dashed border-edge px-4 py-6",
           "text-callout text-ink-soft cursor-pointer transition-colors",
           "focus-visible:outline-3 focus-visible:outline-sign-blue focus-visible:outline-offset-2",
           dragging

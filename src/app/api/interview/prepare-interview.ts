@@ -4,14 +4,16 @@ import { InterviewResult } from "../../../lib/ai/schemas.ts";
 import { CvProfile, trimCv } from "../../../lib/cv/profile.ts";
 import { BadRequest, checkFile, langOf, type Lang } from "../../../lib/http.ts";
 import { strings } from "../../../lib/i18n.ts";
+import { MAX_PROFILE_CHARS } from "../../../lib/profile/limits.ts";
 import { issueMessage } from "../check-ad/analyze-ad.ts";
+import { MAX_PORTFOLIO_CHARS, readPortfolio } from "../../../lib/scraper/portfolio.ts";
 import { readPage } from "../../../lib/scraper/scrapling.ts";
-import { collectInterviewSources, isForbiddenSite, MAX_JOB_CHARS, type FailedSource, type InterviewSources, type SourcesInput } from "../../../lib/scraper/interview-sources.ts";
+import { collectInterviewSources, MAX_JOB_CHARS, type FailedSource, type InterviewSources, type SourcesInput } from "../../../lib/scraper/interview-sources.ts";
 
 export const MAX_QUESTIONS = 15;
-export const MAX_PROFILE_CHARS = 3_000;
+export { MAX_PROFILE_CHARS };
 export const GENERATED = "generated";
-export const MAX_PORTFOLIO_CHARS = 8_000;
+export { MAX_PORTFOLIO_CHARS };
 
 export const InterviewRequest = z.object({
   role: z.string({ error: "roleMissing" }).trim().min(2, "roleMissing").max(120, "tooLong"),
@@ -97,19 +99,6 @@ export function keepKnownSources(result: InterviewResult, sources: InterviewSour
     ...result,
     questions: result.questions.slice(0, MAX_QUESTIONS).map((q) => (known.has(q.source) ? q : { ...q, source: GENERATED })),
   };
-}
-
-async function readPortfolio(url: string, fetch: NonNullable<Deps["fetch"]>, failed: FailedSource[]): Promise<string> {
-  if (isForbiddenSite(url)) {
-    failed.push({ url, reason: "This site does not allow automated reading" });
-    return "";
-  }
-  try {
-    return (await fetch(url)).text.slice(0, MAX_PORTFOLIO_CHARS);
-  } catch (e) {
-    failed.push({ url, reason: e instanceof Error ? e.message : "Could not read the page" });
-    return "";
-  }
 }
 
 export async function prepareInterview(req: InterviewInput, deps: Deps = {}): Promise<InterviewPrep> {

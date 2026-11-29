@@ -18,7 +18,7 @@ function Tags({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-wrap gap-2">
       {items.map((item) => (
-        <li key={item} className="rounded-sm bg-surface-2 px-2.5 py-1 text-callout text-ink">
+        <li key={item} className="rounded-sm border-2 border-edge bg-surface-2 px-2.5 py-1 text-callout text-ink">
           {item}
         </li>
       ))}

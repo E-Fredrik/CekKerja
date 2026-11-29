@@ -20,7 +20,7 @@ import {
   type AuthMode,
 } from "@/lib/auth/validate.ts";
 
-const SURFACE = "bg-surface rounded-lg shadow-(--shadow-surface) p-6 sm:p-8";
+const SURFACE = "panel p-5 sm:p-7";
 
 const EMPTY: AuthInput = { email: "", password: "", confirmPassword: "", name: "", status: "", consent: false, code: "" };
 
@@ -178,7 +178,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   ];
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className={`${SURFACE} flex flex-col gap-5 w-full max-w-md`}>
+    <form ref={formRef} onSubmit={submit} noValidate className={`${SURFACE} flex flex-col gap-5 w-full`}>
       <header className="flex flex-col gap-2">
         <h1 className="text-title-1 text-ink">{signup ? a.signupTitle : a.loginTitle}</h1>
         <p className="text-callout text-ink-soft">{signup ? a.signupLead : a.loginLead}</p>
@@ -192,7 +192,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           {steps.map((s, i) => (
             <li
               key={s.name}
-              className={`h-1 flex-1 rounded-full transition-colors duration-200 ${i <= step ? "bg-sign-blue" : "bg-line"}`}
+              className={`h-2.5 flex-1 border-2 border-edge transition-colors duration-200 ${i <= step ? "bg-sign-blue" : "bg-surface"}`}
             />
           ))}
         </ol>

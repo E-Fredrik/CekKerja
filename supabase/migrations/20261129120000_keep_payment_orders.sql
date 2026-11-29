@@ -1,0 +1,1 @@
+alter table public.premium_orders drop constraint premium_orders_user_id_fkey;

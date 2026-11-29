@@ -215,3 +215,24 @@ test("settlePremiumOrder activates premium once and is idempotent on duplicate w
   assert.deepEqual(retried, { status: "paid", userId: "user-1" });
   assert.equal(state.upserts, 2);
 });
+
+test("a payment that settles after the account is deleted stays recorded as paid", async () => {
+  const updates: Record<string, unknown>[] = [];
+  const order = { order_id: "CK-20261129-bbbb2222", user_id: "deleted-user", amount: 15000, status: "pending" };
+  const found = (data: unknown) => ({ eq: () => ({ maybeSingle: async () => ({ data, error: null }) }) });
+  const db = {
+    from: (table: string) =>
+      table === "premium_orders"
+        ? {
+            select: () => found(order),
+            update: (values: Record<string, unknown>) => {
+              updates.push(values);
+              return { eq: () => ({ neq: () => ({ select: async () => ({ data: [order], error: null }) }) }) };
+            },
+          }
+        : { select: () => found(null), upsert: async () => ({ error: { code: "23503" } }) },
+  } as unknown as Parameters<typeof settlePremiumOrder>[0];
+  const result = await settlePremiumOrder(db, { order_id: order.order_id, gross_amount: "15000.00", transaction_status: "settlement" });
+  assert.equal(result?.status, "paid");
+  assert.deepEqual(updates.map((u) => u.status), ["paid"]);
+});

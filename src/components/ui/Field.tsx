@@ -40,7 +40,7 @@ export function Field(props: FieldProps) {
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           className={[
-            "w-full bg-surface text-ink text-body rounded-md border border-[1.5px] border-line-strong",
+            "w-full bg-surface text-ink text-body rounded-md border-2 border-edge",
             "px-[14px] py-[11px] min-h-[120px] leading-snug resize-y",
             "placeholder:text-ink-soft",
             "focus:outline-none focus:border-sign-blue focus:ring-4 focus:ring-brand-wash",
@@ -85,7 +85,7 @@ export function Field(props: FieldProps) {
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={[
-          "w-full bg-surface text-ink text-body rounded-md border border-[1.5px] border-line-strong",
+          "w-full bg-surface text-ink text-body rounded-md border-2 border-edge",
           "px-[14px] py-[11px] min-h-[46px] leading-snug",
           "placeholder:text-ink-soft",
           "focus:outline-none focus:border-sign-blue focus:ring-4 focus:ring-brand-wash",

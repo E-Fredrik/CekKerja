@@ -12,10 +12,13 @@ import { Notice } from "@/components/ui/Notice.tsx";
 import { Segmented } from "@/components/ui/Segmented.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
+import { useSession } from "@/components/auth/session.tsx";
+import { MAX_PROFILE_CHARS } from "@/lib/profile/limits.ts";
+import { aboutText } from "@/lib/profile/about.ts";
 import { useCvProfile } from "@/components/profile/cv-store.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
 
-const SURFACE = "bg-surface rounded-lg shadow-(--shadow-surface) p-6 sm:p-8";
+const SURFACE = "panel p-5 sm:p-7";
 
 const EMPTY = { role: "", company: "", jobText: "", jobUrl: "", companyUrl: "", profile: "", portfolioUrl: "" };
 
@@ -37,6 +40,8 @@ export default function InterviewPage() {
   const [mode, setMode] = useState<Mode>("fast");
   const [portfolioFile, setPortfolioFile] = useState<File | null>(null);
   const { cv, signedIn, loading: cvLoading } = useCvProfile();
+  const { user } = useSession();
+  const about = user?.about;
   const pending = state.status === "pending";
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -47,6 +52,8 @@ export default function InterviewPage() {
     const body = new FormData();
     for (const [key, value] of Object.entries(form)) if (value.trim()) body.append(key, value.trim());
     if (cv) body.append("cv", JSON.stringify(cv));
+    const profile = [form.profile.trim(), about ? aboutText(about) : ""].filter(Boolean).join("\n").slice(0, MAX_PROFILE_CHARS);
+    if (profile) body.set("profile", profile);
     if (portfolioFile) body.append("portfolio", portfolioFile);
     body.append("lang", lang);
     body.append("mode", mode);
@@ -61,19 +68,33 @@ export default function InterviewPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[76rem] px-4 sm:px-6 lg:px-8 pb-16 flex flex-col gap-12">
+    <div className="wrap flex flex-col gap-8 pb-14">
       <PageHeader title={t.interview.title} intro={t.interview.intro} titleRef={titleRef} />
 
       {state.status === "done" ? (
         <Result prep={state.result} onAgain={startOver} />
       ) : (
-        <form onSubmit={submit} className={`${SURFACE} flex flex-col gap-5 max-w-2xl`}>
+        <form onSubmit={submit} className="grid items-start gap-8 lg:grid-cols-2">
+          <div className={`${SURFACE} flex flex-col gap-5`}>
           <Field label={t.interview.roleLabel} placeholder={t.interview.rolePlaceholder} value={form.role} onChange={set("role")} required disabled={pending} />
+          {about && about.targetRoles.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-callout text-ink-soft">{t.interview.targetRoles}</span>
+              {about.targetRoles.map((role) => (
+                <Button key={role} type="button" variant="secondary" size="small" disabled={pending} onClick={() => setForm({ ...form, role })}>
+                  {role}
+                </Button>
+              ))}
+            </div>
+          )}
           <Field label={t.interview.companyLabel} value={form.company} onChange={set("company")} disabled={pending} />
           <Field as="textarea" label={t.interview.jobTextLabel} hint={t.interview.jobTextHint} value={form.jobText} onChange={set("jobText")} rows={6} disabled={pending} />
           <Field type="url" inputMode="url" label={t.interview.jobUrlLabel} placeholder="https://" value={form.jobUrl} onChange={set("jobUrl")} disabled={pending} />
           <Field type="url" inputMode="url" label={t.interview.companyUrlLabel} hint={t.interview.companyUrlHint} placeholder="https://" value={form.companyUrl} onChange={set("companyUrl")} disabled={pending} />
           <Field as="textarea" label={t.interview.profileLabel} hint={t.interview.profileHint} value={form.profile} onChange={set("profile")} rows={4} disabled={pending} />
+          </div>
+          <div className={`${SURFACE} flex flex-col gap-5`}>
+          {about && <p className="text-callout text-ink-soft">{t.interview.aboutUsed}</p>}
           <p className="text-callout text-ink-soft">
             {cvLoading ? (
               t.profile.loading
@@ -118,6 +139,7 @@ export default function InterviewPage() {
               {t.interview.submit}
             </Button>
           </div>
+          </div>
         </form>
       )}
     </div>
@@ -129,8 +151,8 @@ function Result({ prep, onAgain }: { prep: InterviewPrep; onAgain: () => void })
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   return (
-    <div className="flex flex-col gap-8">
-      <section className={`${SURFACE} flex flex-col gap-3`} aria-labelledby="snapshot-title">
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <section className={`${SURFACE} flex flex-col gap-3 lg:col-span-2`} aria-labelledby="snapshot-title">
         <h2 id="snapshot-title" ref={headingRef} tabIndex={-1} className="text-title-2 text-ink">
           {[prep.role, prep.company].filter(Boolean).join(" · ")}
         </h2>
@@ -148,6 +170,7 @@ function Result({ prep, onAgain }: { prep: InterviewPrep; onAgain: () => void })
         </ol>
       </section>
 
+      <div className="flex min-w-0 flex-col gap-8">
       {prep.questionsToAskThem.length > 0 && (
         <section className={`${SURFACE} flex flex-col gap-3`} aria-labelledby="ask-title">
           <h2 id="ask-title" className="text-title-2 text-ink">
@@ -175,6 +198,7 @@ function Result({ prep, onAgain }: { prep: InterviewPrep; onAgain: () => void })
           {t.interview.again}
         </Button>
       </div>
+      </div>
     </div>
   );
 }
@@ -183,7 +207,7 @@ function QuestionItem({ question, code }: { question: InterviewQuestion; code: s
   const { t } = useLang();
   const host = webHost(question.source);
   return (
-    <li className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0 border-b border-line last:border-b-0">
+    <li className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0 border-b-2 border-dashed border-line-strong last:border-b-0">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-callout text-ink-soft">{t.interview.categories[question.category]}</span>
         <span className="text-code text-ink-soft shrink-0 tabular-nums">{code}</span>

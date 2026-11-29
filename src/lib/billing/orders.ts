@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapMidtransStatus, type OrderStatus } from "./midtrans.ts";
 import { extendPremiumUntil } from "./plan.ts";
 
+const DELETED_ACCOUNT = "23503";
+
 export type OrderSettlementInput = {
   order_id: string;
   gross_amount: string;
@@ -91,5 +93,5 @@ async function activatePremium(db: SupabaseClient, userId: string, now: Date) {
     { user_id: userId, premium_until: extendPremiumUntil(sub?.premium_until ?? null, now), updated_at: now.toISOString() },
     { onConflict: "user_id" },
   );
-  if (upsertErr) throw new Error("Could not activate premium");
+  if (upsertErr && upsertErr.code !== DELETED_ACCOUNT) throw new Error("Could not activate premium");
 }

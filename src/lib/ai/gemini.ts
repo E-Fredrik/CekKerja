@@ -1,5 +1,6 @@
 import { GoogleGenAI, type Part } from "@google/genai";
 import { z } from "zod";
+import { deepseekJson, deepseekModels, hasDocument } from "./deepseek.ts";
 
 export type Mode = "fast" | "smart";
 const FAST = "gemini-flash-lite-latest";
@@ -12,6 +13,8 @@ function ai() {
   if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set. Add it to .env.local.");
   return (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { timeout: TIMEOUT_MS } }));
 }
+
+export const aiProvider = () => (process.env.AI_PROVIDER?.trim().toLowerCase() === "deepseek" ? "deepseek" : "gemini");
 
 export const AI_BUSY_MESSAGE = "The AI service is busy right now. Wait a minute and try again.";
 const RETRYABLE = new Set([429, 500, 503, 504]);
@@ -27,7 +30,7 @@ export async function withRetry<T>(call: (model: string) => Promise<T>, models =
       return await call(model);
     } catch (e) {
       if (!retryable(e)) throw e;
-      console.warn(`Gemini ${model} attempt ${i + 1} failed:`, String(e).slice(0, 160));
+      console.warn(`AI model ${model} attempt ${i + 1} failed:`, String(e).slice(0, 160));
       if (i === models.length - 1) throw new Error(AI_BUSY_MESSAGE);
       await new Promise((r) => setTimeout(r, pauseMs));
     }
@@ -43,6 +46,8 @@ export async function generateJson<S extends z.ZodType>(
 ): Promise<z.infer<S>> {
   const jsonSchema = z.toJSONSchema(schema) as Record<string, unknown>;
   delete jsonSchema.$schema;
+  if (aiProvider() === "deepseek")
+    return withRetry(async (model) => schema.parse(await deepseekJson(model, jsonSchema, system, parts, mode)), deepseekModels(mode, hasDocument(parts)));
   return withRetry(async (model) => {
     const res = await ai().models.generateContent({
       model,

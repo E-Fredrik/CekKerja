@@ -4,8 +4,9 @@ import { PageHeader } from "@/components/ui/PageHeader.tsx";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth/session.tsx";
-import { Button } from "@/components/ui/Button.tsx";
+import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
+import { CaseAside } from "@/components/ui/CaseAside.tsx";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import type { HistoryPage, HistoryRow } from "@/lib/db/history.ts";
@@ -18,8 +19,8 @@ export default function HistoryPage() {
   const { ready, user } = useSession();
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 pb-16 sm:px-6 lg:px-8">
-      <PageHeader title={t.history.title} width="narrow" />
+    <div className="wrap flex flex-col gap-8 pb-14">
+      <PageHeader title={t.history.title} />
       {!ready ? (
         <p role="status" className="text-body text-ink-soft">{t.history.loading}</p>
       ) : user ? (
@@ -32,9 +33,15 @@ export default function HistoryPage() {
 function SignInLink() {
   const { t } = useLang();
   return (
-    <Link href="/masuk?next=%2Friwayat" className="self-start text-body text-sign-blue underline">
-      {t.nav.masuk}
-    </Link>
+    <div className="grid w-full items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="panel flex flex-col items-start gap-4 p-6 sm:p-8">
+        <p className="text-title-2 text-ink">{t.auth.loginLead}</p>
+        <Link href="/masuk?next=%2Friwayat" className={`${LINK_BUTTON} bg-sign-blue text-on-sign-blue`}>
+          {t.nav.masuk}
+        </Link>
+      </div>
+      <CaseAside />
+    </div>
   );
 }
 
@@ -88,16 +95,19 @@ function HistoryList() {
   if (error === "signIn") return <SignInLink />;
 
   return (
-    <div className="flex flex-col items-start gap-4">
+    <div className="flex flex-col items-start gap-6">
       {rows.length > 0 && (
-        <ol className="w-full divide-y divide-line overflow-hidden rounded-lg bg-surface shadow-(--shadow-surface)">
+        <ol className="grid w-full gap-6 md:grid-cols-2">
           {rows.map((row) => <HistoryItem key={row.id} row={row} />)}
         </ol>
       )}
       {pending && <p role="status" className="text-callout text-ink-soft">{t.history.loading}</p>}
       {error === "load" && <Notice variant="error">{t.history.loadError}</Notice>}
       {!pending && !error && rows.length === 0 && !next && (
-        <Notice variant="info">{t.history.empty}</Notice>
+        <>
+          <Notice variant="info">{t.history.empty}</Notice>
+          <CaseAside />
+        </>
       )}
       {(next || error === "load") && (
         <Button variant="secondary" disabled={pending} onClick={loadNext}>
@@ -119,7 +129,7 @@ function HistoryItem({ row }: { row: HistoryRow }) {
   }).format(new Date(row.created_at));
 
   return (
-    <li className="flex flex-col gap-2 px-5 py-4 sm:px-6">
+    <li className="panel flex flex-col gap-2 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-headline text-ink">{title}</h2>
         <time dateTime={row.created_at} className="text-footnote text-ink-soft">{date}</time>

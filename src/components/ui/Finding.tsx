@@ -37,7 +37,7 @@ export function Finding({
   const { t } = useLang();
 
   return (
-    <article className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0 border-b border-line last:border-b-0">
+    <article className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0 border-b-2 border-dashed border-line-strong last:border-b-0">
       <div className="flex items-start gap-3">
         <div className="shrink-0 mt-0.5">
           <VerdictSign verdict={verdict} size={26} />
@@ -49,7 +49,7 @@ export function Finding({
       </div>
 
       <blockquote
-        className={`${quoteWash[verdict]} text-quote text-ink rounded-md px-4 py-3 italic`}
+        className={`${quoteWash[verdict]} text-quote text-ink border-2 border-edge rounded-md px-4 py-3 italic`}
       >
         {quote}
       </blockquote>

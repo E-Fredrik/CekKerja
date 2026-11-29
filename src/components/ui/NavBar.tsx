@@ -10,26 +10,39 @@ import { Segmented } from "@/components/ui/Segmented.tsx";
 import type { Lang } from "@/lib/i18n.ts";
 
 const TEXT_LINK =
-  "inline-flex items-center h-9 px-2.5 rounded-full hover:text-on-shell text-[14px] font-[650] leading-none whitespace-nowrap transition-colors focus-visible:outline-3 focus-visible:outline-on-shell focus-visible:outline-offset-2";
+  "inline-flex items-center h-9 px-2.5 rounded-sm hover:text-on-shell text-[14px] font-[650] leading-none whitespace-nowrap transition-colors focus-visible:outline-3 focus-visible:outline-on-shell focus-visible:outline-offset-2";
 
 const ACCOUNT_BUTTON =
-  "inline-flex items-center h-9 px-4 rounded-full bg-on-shell text-shell text-[14px] font-[650] leading-none whitespace-nowrap cursor-pointer hover:bg-on-shell/90 active:scale-[0.98] transition-all focus-visible:outline-3 focus-visible:outline-on-shell focus-visible:outline-offset-2";
+  "inline-flex items-center h-9 px-4 rounded-sm border-2 border-on-spot bg-spot text-on-spot text-[14px] font-[800] leading-none whitespace-nowrap cursor-pointer hover:-translate-y-0.5 active:scale-[0.98] transition-all focus-visible:outline-3 focus-visible:outline-on-shell focus-visible:outline-offset-2";
 
 function LogoMark() {
   return (
-    <svg
-      width="36"
-      height="20"
-      viewBox="0 0 36 20"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect width="36" height="20" rx="10" fill="var(--housing)" />
-      <circle cx="10" cy="10" r="5" fill="var(--stop)" />
-      <circle cx="18" cy="10" r="5" fill="var(--warn)" />
-      <circle cx="26" cy="10" r="5" fill="var(--go)" />
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+      <path d="M21 21l10 10" stroke="var(--spot)" strokeWidth="6" strokeLinecap="square" />
+      <circle cx="14" cy="14" r="12" fill="var(--housing)" stroke="var(--spot)" strokeWidth="3" />
+      <circle cx="14" cy="8" r="2.8" fill="var(--stop)" />
+      <circle cx="14" cy="14" r="2.8" fill="var(--warn)" />
+      <circle cx="14" cy="20" r="2.8" fill="var(--go)" />
     </svg>
   );
+}
+
+function NavLinks({ links, pathname }: { links: { href: string; label: string }[]; pathname: string }) {
+  return links.map(({ href, label }) => {
+    const current = pathname === href || pathname.startsWith(href + "/");
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-current={current ? "page" : undefined}
+        className={`rounded-sm border-2 px-3 py-1.5 text-[15px] font-[800] whitespace-nowrap transition-colors focus-visible:outline-spot ${
+          current ? "border-on-spot bg-spot text-on-spot -rotate-2" : "border-transparent text-on-shell-soft hover:text-on-shell"
+        }`}
+      >
+        {label}
+      </Link>
+    );
+  });
 }
 
 export function NavBar() {
@@ -61,12 +74,12 @@ export function NavBar() {
 
   return (
     <motion.header
-      className="bg-shell sticky top-0 z-40 w-full"
+      className="bg-shell sticky top-0 z-40 w-full border-b-[3px] border-edge"
       animate={{ y: hidden ? "-100%" : "0%" }}
       transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] }}
       onFocusCapture={() => setHidden(false)}
     >
-      <div className="mx-auto max-w-[76rem] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[76rem] px-3 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-4">
           <Link
             href="/"
@@ -74,7 +87,7 @@ export function NavBar() {
             aria-label={t.nav.brand}
           >
             <LogoMark />
-            <span className="hidden min-[420px]:inline text-on-shell text-[19px] font-[800] leading-none tracking-tight">
+            <span className="hidden min-[420px]:inline text-on-shell font-display text-[19px] leading-none">
               {t.nav.brand}
             </span>
           </Link>
@@ -83,30 +96,7 @@ export function NavBar() {
             aria-label="Navigasi utama"
             className="hidden min-[720px]:flex min-w-0 items-center gap-1 overflow-x-auto py-1"
           >
-            {links.map(({ href, label }) => {
-              const current = pathname === href || pathname.startsWith(href + "/");
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={current ? "page" : undefined}
-                  className={[
-                    "relative px-3 py-1.5 text-[15px] font-[600] rounded-md whitespace-nowrap transition-colors",
-                    current
-                      ? "text-on-shell"
-                      : "text-on-shell-soft hover:text-on-shell",
-                  ].join(" ")}
-                >
-                  {label}
-                  {current && (
-                    <span
-                      className="absolute bottom-0 left-2 right-2 h-[3px] bg-on-shell rounded-full"
-                      style={{ clipPath: "polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%)" }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
+            <NavLinks links={links} pathname={pathname} />
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -153,34 +143,11 @@ export function NavBar() {
       </div>
 
       {links.length > 0 && (
-      <div className="min-[720px]:hidden border-t border-on-shell/10 overflow-x-auto">
-        <div className="flex items-center gap-1 px-4 py-1.5 w-max">
-          {links.map(({ href, label }) => {
-            const current = pathname === href || pathname.startsWith(href + "/");
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={current ? "page" : undefined}
-                className={[
-                  "relative px-3 py-1.5 text-[15px] font-[600] rounded-md whitespace-nowrap transition-colors",
-                  current
-                    ? "text-on-shell"
-                    : "text-on-shell-soft hover:text-on-shell",
-                ].join(" ")}
-              >
-                {label}
-                {current && (
-                  <span
-                    className="absolute bottom-0 left-2 right-2 h-[3px] bg-on-shell rounded-full"
-                    style={{ clipPath: "polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%)" }}
-                  />
-                )}
-              </Link>
-            );
-          })}
+      <nav aria-label="Navigasi utama" className="min-[720px]:hidden overflow-x-auto border-t border-on-shell/20">
+        <div className="flex w-max items-center gap-1 px-4 py-2">
+          <NavLinks links={links} pathname={pathname} />
         </div>
-      </div>
+      </nav>
       )}
     </motion.header>
   );

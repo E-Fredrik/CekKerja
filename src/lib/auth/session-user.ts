@@ -1,6 +1,7 @@
+import { hasAbout, readAbout, type About } from "../profile/about.ts";
 import { isUserStatus, type UserStatus } from "./validate.ts";
 
-export type SessionUser = { name: string; email: string; status?: UserStatus };
+export type SessionUser = { name: string; email: string; status?: UserStatus; about?: About };
 
 export type AuthUserLike = { email?: string | null; user_metadata?: Record<string, unknown> | null };
 
@@ -14,7 +15,13 @@ export function userFromAuth(user: AuthUserLike | null | undefined): SessionUser
   if (!isShortText(email)) return null;
   const metadata = user?.user_metadata ?? {};
   const name = isShortText(metadata.name) ? metadata.name.trim() : email.split("@")[0];
-  return isUserStatus(metadata.status) ? { name, email, status: metadata.status } : { name, email };
+  const about = readAbout(metadata.about);
+  return {
+    name,
+    email,
+    ...(isUserStatus(metadata.status) && { status: metadata.status }),
+    ...(hasAbout(about) && { about }),
+  };
 }
 
 export type AuthServerError =
