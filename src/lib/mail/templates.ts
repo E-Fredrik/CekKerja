@@ -1,4 +1,4 @@
-import type { Lang } from "../i18n.ts";
+import type { Dict, Lang } from "../i18n.ts";
 import { strings } from "../i18n.ts";
 
 export function escapeHtml(str: string): string {
@@ -128,8 +128,7 @@ export function resultAttachedTemplate(subject: string, lang: Lang, fileName: st
   return { subject, html: baseLayout(subject, t.attached, body, lang), text };
 }
 
-export function signInCodeTemplate(code: string, lang: Lang): { subject: string; html: string; text: string } {
-  const t = strings[lang].signInEmail;
+function codeTemplate(t: Dict["signInEmail"], code: string, lang: Lang): { subject: string; html: string; text: string } {
   const safeCode = escapeHtml(code);
   const subject = t.subject.replace("{code}", code);
   const body = `
@@ -140,3 +139,7 @@ export function signInCodeTemplate(code: string, lang: Lang): { subject: string;
   const text = `${t.heading}\n\n${code}\n\n${t.lead}\n\n${t.ignore}`;
   return { subject, html: baseLayout(subject, t.lead, body, lang), text };
 }
+
+export const signInCodeTemplate = (code: string, lang: Lang) => codeTemplate(strings[lang].signInEmail, code, lang);
+
+export const resetCodeTemplate = (code: string, lang: Lang) => codeTemplate(strings[lang].resetEmail, code, lang);

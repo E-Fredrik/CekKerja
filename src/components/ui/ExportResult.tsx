@@ -6,13 +6,12 @@ import { Button } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { EMAIL_PATTERN } from "@/lib/auth/validate.ts";
 import type { ResultKind } from "@/lib/mail/result-request.ts";
 
 type ErrorCode = keyof ReturnType<typeof useLang>["t"]["emailResult"]["errors"];
 
 type Status = { state: "idle" | "sending" | "downloading" } | { state: "sent"; to: string } | { state: "error"; code: ErrorCode };
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ExportResult({ kind, result }: { kind: ResultKind; result: unknown }) {
   const { t, lang } = useLang();

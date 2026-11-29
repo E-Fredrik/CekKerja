@@ -35,3 +35,15 @@ export function SignInShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
+export function ResetShell({ children }: { children: ReactNode }) {
+  const { t } = useLang();
+  return (
+    <div className="flex flex-col pb-12">
+      <div className="halftone relative isolate border-b-[3px] border-edge bg-spot pt-8 pb-24 text-on-spot">
+        <p className="wrap max-w-[60rem] text-title-1">{t.reset.banner}</p>
+      </div>
+      <div className="wrap relative -mt-16 max-w-[34rem]">{children}</div>
+    </div>
+  );
+}

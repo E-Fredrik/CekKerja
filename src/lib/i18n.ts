@@ -49,6 +49,22 @@ const id = {
   field: {
     required: "Wajib diisi",
   },
+  reset: {
+    banner: "Lupa kata sandi? Kita buat yang baru.",
+    title: "Ganti kata sandi",
+    lead: "Tulis email akun kamu. Kami kirim kode 6 angka ke sana.",
+    codeLead: "Kalau {email} terdaftar, kode sudah dikirim ke sana. Isi kodenya dan kata sandi baru.",
+    send: "Kirim kode",
+    save: "Simpan kata sandi",
+    back: "Kembali ke masuk",
+    done: "Kata sandi kamu sudah diganti. Semua perangkat sudah keluar, jadi masuk lagi dengan kata sandi baru.",
+  },
+  resetEmail: {
+    subject: "Kode ganti kata sandi Cek Kerja: {code}",
+    heading: "Kode ganti kata sandi",
+    lead: "Masukkan kode ini di halaman ganti kata sandi Cek Kerja. Kode berlaku 10 menit.",
+    ignore: "Kalau kamu tidak meminta ganti kata sandi, abaikan email ini. Kata sandi kamu tidak berubah.",
+  },
   signInEmail: {
     subject: "Kode masuk Cek Kerja: {code}",
     heading: "Kode masuk kamu",
@@ -88,6 +104,9 @@ const id = {
     },
   },
   auth: {
+    forgot: "Lupa kata sandi?",
+    emailChecking: "Memeriksa email...",
+    emailFree: "Email ini bisa dipakai.",
     loginTitle: "Masuk ke Cek Kerja",
     loginLead: "Masuk untuk melihat riwayat pemeriksaan kamu dan mengirim hasil ke email.",
     signupTitle: "Buat akun Cek Kerja",
@@ -638,6 +657,22 @@ const en: Dict = {
   field: {
     required: "Required",
   },
+  reset: {
+    banner: "Forgot your password? Let's make a new one.",
+    title: "Change your password",
+    lead: "Write your account email. We send a 6-digit code there.",
+    codeLead: "If {email} has an account, a code was sent there. Enter it with your new password.",
+    send: "Send code",
+    save: "Save password",
+    back: "Back to sign in",
+    done: "Your password has been changed. Every device was signed out, so sign in again with the new password.",
+  },
+  resetEmail: {
+    subject: "Cek Kerja password code: {code}",
+    heading: "Your password code",
+    lead: "Enter this code on the Cek Kerja change password page. It works for 10 minutes.",
+    ignore: "If you did not ask to change your password, ignore this email. Your password stays the same.",
+  },
   signInEmail: {
     subject: "Your Cek Kerja sign in code: {code}",
     heading: "Your sign in code",
@@ -677,6 +712,9 @@ const en: Dict = {
     },
   },
   auth: {
+    forgot: "Forgot your password?",
+    emailChecking: "Checking the email...",
+    emailFree: "This email can be used.",
     loginTitle: "Sign in to Cek Kerja",
     loginLead: "Sign in to see your past checks and email results to yourself.",
     signupTitle: "Create a Cek Kerja account",

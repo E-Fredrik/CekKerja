@@ -25,6 +25,7 @@ export async function sendSignInCode(
   secret: string,
   user: { id: string; email: string },
   lang: Lang,
+  template = signInCodeTemplate,
 ): Promise<SendResult> {
   const now = new Date();
   const { data: recent, error } = await admin
@@ -50,7 +51,7 @@ export async function sendSignInCode(
   if (insertError) throw new Error("sign_in_codes insert failed");
 
   try {
-    await sendMail(user.email, signInCodeTemplate(code, lang));
+    await sendMail(user.email, template(code, lang));
   } catch (sendError) {
     await admin.from(TABLE).delete().eq("id", challengeId);
     throw sendError;
