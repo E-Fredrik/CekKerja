@@ -1,10 +1,10 @@
 import { AuthForm } from "@/components/auth/AuthForm.tsx";
-import { AuthShell } from "@/components/auth/AuthShell.tsx";
+import { SignInShell } from "@/components/auth/AuthShell.tsx";
 
 export default function MasukPage() {
   return (
-    <AuthShell>
+    <SignInShell>
       <AuthForm mode="login" />
-    </AuthShell>
+    </SignInShell>
   );
 }

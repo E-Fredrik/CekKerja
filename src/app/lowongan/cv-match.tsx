@@ -14,7 +14,9 @@ const SURFACE = "panel p-5 sm:p-7";
 const LINK = "self-start text-callout font-[650] text-sign-blue underline underline-offset-4 hover:no-underline";
 const STATUS_ORDER: Record<MatchStatus, number> = { missing: 0, partial: 1, met: 2 };
 
-export function CvMatchSection({ adText, portfolioFile }: { adText: string; portfolioFile: File | null }) {
+type CvMatchProps = { adText: string; portfolioFile: File | null; onResult: (match: CvMatch | null) => void };
+
+export function CvMatchSection({ adText, portfolioFile, onResult }: CvMatchProps) {
   const { t, lang } = useLang();
   const { cv, signedIn, loading: cvLoading } = useCvProfile();
   const { user } = useSession();
@@ -34,6 +36,10 @@ export function CvMatchSection({ adText, portfolioFile }: { adText: string; port
     form.append("mode", "fast");
     run(form);
   }, [adText, cv, about, portfolioFile, lang, run]);
+
+  useEffect(() => {
+    onResult(state.status === "done" ? state.result : null);
+  }, [state, onResult]);
 
   useEffect(() => {
     if (!ready || started.current) return;

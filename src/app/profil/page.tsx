@@ -7,14 +7,14 @@ import { AboutForm } from "@/components/profile/AboutForm.tsx";
 import { AccountCard } from "@/components/profile/AccountCard.tsx";
 import { DeleteAccount } from "@/components/profile/DeleteAccount.tsx";
 import { PasswordForm } from "@/components/profile/PasswordForm.tsx";
-import { CaseAside } from "@/components/ui/CaseAside.tsx";
+import { Steps } from "@/components/ui/Steps.tsx";
 import { CvView } from "@/components/profile/CvView.tsx";
 import { useCvProfile } from "@/components/profile/cv-store.ts";
 import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
-import { PageHeader } from "@/components/ui/PageHeader.tsx";
+import { IdentityHeader } from "@/components/profile/IdentityHeader.tsx";
 
 const SURFACE = "panel p-5 sm:p-7";
 
@@ -27,7 +27,7 @@ export default function ProfilPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 pb-14">
-      <PageHeader title={p.title} intro={p.intro} />
+      <IdentityHeader />
 
       {!ready ? (
         <p className="text-callout text-ink-soft" role="status">{p.loading}</p>
@@ -39,7 +39,9 @@ export default function ProfilPage() {
               {p.signIn}
             </Link>
           </div>
-          <CaseAside />
+          <div className="night halftone overflow-hidden rounded-lg border-[3px] border-edge p-6 shadow-(--shadow-surface)">
+            <Steps />
+          </div>
         </div>
       ) : (
         <div key={user.email} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">

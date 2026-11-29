@@ -1,12 +1,12 @@
 "use client";
 
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
+import { FolderArt } from "@/components/ui/art.tsx";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/auth/session.tsx";
 import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
-import { CaseAside } from "@/components/ui/CaseAside.tsx";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import type { HistoryPage, HistoryRow } from "@/lib/db/history.ts";
@@ -20,7 +20,7 @@ export default function HistoryPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 pb-14">
-      <PageHeader title={t.history.title} />
+      <PageHeader scene="history" title={t.history.title} />
       {!ready ? (
         <p role="status" className="text-body text-ink-soft">{t.history.loading}</p>
       ) : user ? (
@@ -33,14 +33,12 @@ export default function HistoryPage() {
 function SignInLink() {
   const { t } = useLang();
   return (
-    <div className="grid w-full items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <div className="panel flex flex-col items-start gap-4 p-6 sm:p-8">
-        <p className="text-title-2 text-ink">{t.auth.loginLead}</p>
-        <Link href="/masuk?next=%2Friwayat" className={`${LINK_BUTTON} bg-sign-blue text-on-sign-blue`}>
-          {t.nav.masuk}
-        </Link>
-      </div>
-      <CaseAside />
+    <div className="panel mx-auto flex w-full max-w-xl flex-col items-center gap-4 p-6 text-center sm:p-8">
+      <FolderArt className="w-40" />
+      <p className="text-title-2 text-ink">{t.auth.loginLead}</p>
+      <Link href="/masuk?next=%2Friwayat" className={`${LINK_BUTTON} bg-sign-blue text-on-sign-blue`}>
+        {t.nav.masuk}
+      </Link>
     </div>
   );
 }
@@ -97,17 +95,21 @@ function HistoryList() {
   return (
     <div className="flex flex-col items-start gap-6">
       {rows.length > 0 && (
-        <ol className="grid w-full gap-6 md:grid-cols-2">
+        <ol className="ml-2 flex w-[calc(100%-0.5rem)] flex-col gap-6 border-l-[3px] border-edge pl-6 sm:pl-8">
           {rows.map((row) => <HistoryItem key={row.id} row={row} />)}
         </ol>
       )}
       {pending && <p role="status" className="text-callout text-ink-soft">{t.history.loading}</p>}
       {error === "load" && <Notice variant="error">{t.history.loadError}</Notice>}
       {!pending && !error && rows.length === 0 && !next && (
-        <>
-          <Notice variant="info">{t.history.empty}</Notice>
-          <CaseAside />
-        </>
+        <div className="panel flex w-full flex-col items-center gap-4 p-8 text-center">
+          <FolderArt className="w-40" />
+          <p className="text-title-2 text-ink">{t.history.empty}</p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <Link href="/kontrak" className={`${LINK_BUTTON} bg-sign-blue text-on-sign-blue`}>{t.landing.ctaContract}</Link>
+            <Link href="/lowongan" className={`${LINK_BUTTON} bg-surface text-ink`}>{t.landing.ctaAd}</Link>
+          </div>
+        </div>
       )}
       {(next || error === "load") && (
         <Button variant="secondary" disabled={pending} onClick={loadNext}>
@@ -129,7 +131,8 @@ function HistoryItem({ row }: { row: HistoryRow }) {
   }).format(new Date(row.created_at));
 
   return (
-    <li className="panel flex flex-col gap-2 p-5">
+    <li className="panel relative flex flex-col gap-2 p-5">
+      <span aria-hidden="true" className="absolute top-6 -left-[2.15rem] size-4 rotate-45 border-[3px] border-edge bg-spot sm:-left-[2.65rem]" />
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-headline text-ink">{title}</h2>
         <time dateTime={row.created_at} className="text-footnote text-ink-soft">{date}</time>

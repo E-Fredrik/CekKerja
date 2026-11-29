@@ -17,13 +17,13 @@ const activeWash: Record<VerdictKind, string> = {
   green: "bg-go-wash",
 };
 
-export function VerdictLegend({ active }: { active: VerdictKind | null }) {
+export function VerdictLegend({ active, row = false }: { active: VerdictKind | null; row?: boolean }) {
   const { t } = useLang();
   const l = t.landing;
   const meaning: Record<VerdictKind, string> = { red: l.legendRed, yellow: l.legendYellow, green: l.legendGreen };
 
   return (
-    <ul aria-label={l.legendLabel} className="flex flex-col gap-1 -mx-3">
+    <ul aria-label={l.legendLabel} className={`-mx-3 grid gap-1 ${row ? "sm:grid-cols-3" : ""}`}>
       {ORDER.map((verdict) => {
         const isActive = verdict === active;
         return (

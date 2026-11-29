@@ -190,7 +190,7 @@ export function PremiumClient() {
 
   return (
     <div className="wrap flex flex-col gap-8 pb-14">
-      <PageHeader title={p.title} intro={p.lead} />
+      <PageHeader scene="premium" title={p.title} intro={p.lead} />
 
       {!ready || (user && !fetched && !info) ? (
         <p role="status" className="text-body text-ink-soft">
@@ -209,7 +209,7 @@ export function PremiumClient() {
 
       {notice && <Notice variant={notice.variant}>{notice.text}</Notice>}
 
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+      <div className="mx-auto grid w-full max-w-[60rem] grid-cols-1 gap-8 md:grid-cols-2">
         <PlanCard
           name={p.freeName}
           price={p.freePrice}

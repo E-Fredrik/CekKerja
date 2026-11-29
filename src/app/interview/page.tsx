@@ -7,6 +7,7 @@ import type { Mode } from "@/lib/ai/gemini.ts";
 import type { InterviewQuestion } from "@/lib/ai/schemas.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";
+import { ExportResult } from "@/components/ui/ExportResult.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { Segmented } from "@/components/ui/Segmented.tsx";
@@ -69,13 +70,14 @@ export default function InterviewPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 pb-14">
-      <PageHeader title={t.interview.title} intro={t.interview.intro} titleRef={titleRef} />
+      <PageHeader scene="interview" title={t.interview.title} intro={t.interview.intro} titleRef={titleRef} />
 
       {state.status === "done" ? (
         <Result prep={state.result} onAgain={startOver} />
       ) : (
-        <form onSubmit={submit} className="grid items-start gap-8 lg:grid-cols-2">
+        <form onSubmit={submit} className="grid gap-8 lg:grid-cols-3">
           <div className={`${SURFACE} flex flex-col gap-5`}>
+          <StepTitle step={1} title={t.interview.stepRole} />
           <Field label={t.interview.roleLabel} placeholder={t.interview.rolePlaceholder} value={form.role} onChange={set("role")} required disabled={pending} />
           {about && about.targetRoles.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
@@ -87,13 +89,17 @@ export default function InterviewPage() {
               ))}
             </div>
           )}
+          </div>
+          <div className={`${SURFACE} flex flex-col gap-5`}>
+          <StepTitle step={2} title={t.interview.stepJob} />
           <Field label={t.interview.companyLabel} value={form.company} onChange={set("company")} disabled={pending} />
           <Field as="textarea" label={t.interview.jobTextLabel} hint={t.interview.jobTextHint} value={form.jobText} onChange={set("jobText")} rows={6} disabled={pending} />
           <Field type="url" inputMode="url" label={t.interview.jobUrlLabel} placeholder="https://" value={form.jobUrl} onChange={set("jobUrl")} disabled={pending} />
           <Field type="url" inputMode="url" label={t.interview.companyUrlLabel} hint={t.interview.companyUrlHint} placeholder="https://" value={form.companyUrl} onChange={set("companyUrl")} disabled={pending} />
-          <Field as="textarea" label={t.interview.profileLabel} hint={t.interview.profileHint} value={form.profile} onChange={set("profile")} rows={4} disabled={pending} />
           </div>
           <div className={`${SURFACE} flex flex-col gap-5`}>
+          <StepTitle step={3} title={t.interview.stepYou} />
+          <Field as="textarea" label={t.interview.profileLabel} hint={t.interview.profileHint} value={form.profile} onChange={set("profile")} rows={4} disabled={pending} />
           {about && <p className="text-callout text-ink-soft">{t.interview.aboutUsed}</p>}
           <p className="text-callout text-ink-soft">
             {cvLoading ? (
@@ -120,8 +126,11 @@ export default function InterviewPage() {
             <FileDrop onFile={setPortfolioFile} disabled={pending} />
             <Field type="url" inputMode="url" label={t.interview.portfolioUrlLabel} placeholder="https://" value={form.portfolioUrl} onChange={set("portfolioUrl")} disabled={pending} />
           </fieldset>
-          <div className="flex flex-col gap-2">
+          </div>
+          <div className="night halftone flex flex-col gap-4 overflow-hidden rounded-lg border-[3px] border-edge p-5 shadow-(--shadow-surface) sm:p-7 lg:col-span-3">
+          <div className="flex flex-col items-start gap-2">
             <Segmented
+              inverse
               label={t.mode.label}
               value={mode}
               onChange={setMode}
@@ -130,12 +139,12 @@ export default function InterviewPage() {
                 { value: "smart", label: t.mode.smart },
               ]}
             />
-            <p className="text-callout text-ink-soft">{t.mode.hint}</p>
+            <p className="text-callout text-on-shell-soft">{t.mode.hint}</p>
           </div>
           {pending && <Notice variant="info">{t.interview.pendingHint}</Notice>}
           {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
           <div>
-            <Button type="submit" disabled={form.role.trim().length < 2 || cvLoading} pending={pending}>
+            <Button type="submit" variant="inverse" disabled={form.role.trim().length < 2 || cvLoading} pending={pending}>
               {t.interview.submit}
             </Button>
           </div>
@@ -143,6 +152,15 @@ export default function InterviewPage() {
         </form>
       )}
     </div>
+  );
+}
+
+function StepTitle({ step, title }: { step: number; title: string }) {
+  return (
+    <h2 className="flex items-center gap-3 text-title-2 text-ink">
+      <span aria-hidden="true" className="tag tabular-nums">{step}</span>
+      {title}
+    </h2>
   );
 }
 
@@ -159,11 +177,11 @@ function Result({ prep, onAgain }: { prep: InterviewPrep; onAgain: () => void })
         <p className="text-body text-ink">{prep.candidateSnapshot}</p>
       </section>
 
-      <section className={SURFACE} aria-labelledby="questions-title">
-        <h2 id="questions-title" className="text-title-2 text-ink mb-6">
+      <section className="flex min-w-0 flex-col gap-4" aria-labelledby="questions-title">
+        <h2 id="questions-title" className="text-title-1 text-ink">
           {t.interview.questionsTitle}
         </h2>
-        <ol className="flex flex-col">
+        <ol className="flex flex-col gap-4">
           {prep.questions.map((q, i) => (
             <QuestionItem key={i} question={q} code={`Q-${String(i + 1).padStart(2, "0")}`} />
           ))}
@@ -193,6 +211,8 @@ function Result({ prep, onAgain }: { prep: InterviewPrep; onAgain: () => void })
         </Notice>
       )}
 
+      <ExportResult kind="interview" result={prep} />
+
       <div>
         <Button variant="secondary" onClick={onAgain}>
           {t.interview.again}
@@ -207,7 +227,7 @@ function QuestionItem({ question, code }: { question: InterviewQuestion; code: s
   const { t } = useLang();
   const host = webHost(question.source);
   return (
-    <li className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0 border-b-2 border-dashed border-line-strong last:border-b-0">
+    <li className="bubble mt-3 flex flex-col gap-3 px-5 py-4 even:sm:ml-10 odd:sm:mr-10">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-callout text-ink-soft">{t.interview.categories[question.category]}</span>
         <span className="text-code text-ink-soft shrink-0 tabular-nums">{code}</span>

@@ -389,7 +389,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             {a.back}
           </Button>
         )}
-        <Button type="submit" pending={pending}>
+        <Button type="submit" pending={pending} disabled={shows("consent") && !input.consent}>
           {last ? a.verify : signup && step === codeStep - 1 ? a.createAccount : a.next}
         </Button>
       </div>

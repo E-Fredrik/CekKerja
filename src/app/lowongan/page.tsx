@@ -11,11 +11,14 @@ import { Notice } from "@/components/ui/Notice.tsx";
 import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
+import { ExportResult } from "@/components/ui/ExportResult.tsx";
+import type { CvMatch } from "@/lib/match/match.ts";
 import { CvMatchSection } from "./cv-match.tsx";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
-import { CaseAside } from "@/components/ui/CaseAside.tsx";
 
 const VERDICT_ORDER: Record<Verdict, number> = { red: 0, yellow: 1, green: 2 };
+
+const AD_RULES = ["equal-opportunity", "age-limit", "appearance", "disability", "marriage-pregnancy", "job-seeker-fee", "document-holding", "minimum-wage", "unpaid-internship", "internship-length", "working-hours"] as const;
 
 const SURFACE = "panel p-5 sm:p-7";
 
@@ -43,46 +46,61 @@ export default function LowonganPage() {
 
   return (
     <div className="wrap flex flex-col gap-8 pb-14">
-      <PageHeader title={t.lowongan.title} intro={t.lowongan.intro} titleRef={titleRef} />
+      <PageHeader scene="ad" title={t.lowongan.title} intro={t.lowongan.intro} titleRef={titleRef} />
 
       {state.status === "done" ? (
         <Result check={state.result} portfolioFile={portfolio} onAgain={startOver} />
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
-        <form onSubmit={submit} className={`${SURFACE} flex flex-col gap-5`}>
-          <Field
-            as="textarea"
-            label={t.lowongan.textLabel}
-            hint={t.lowongan.textHint}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={10}
-            disabled={pending}
-          />
-          <Field
-            type="url"
-            inputMode="url"
-            label={t.lowongan.urlLabel}
-            hint={t.lowongan.urlHint}
-            placeholder="https://"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            disabled={pending}
-          />
-          <fieldset className="flex flex-col gap-2" disabled={pending}>
-            <legend className="pb-1 text-[16px] font-[600] text-ink">{t.lowongan.portfolioLabel}</legend>
-            <p className="text-callout text-ink-soft">{t.lowongan.portfolioHint}</p>
-            <FileDrop onFile={setPortfolio} disabled={pending} />
-          </fieldset>
-          {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
-          <div>
-            <Button type="submit" disabled={!text.trim() && !url.trim()} pending={pending}>
-              {t.lowongan.submit}
-            </Button>
+        <>
+        <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <div className={`${SURFACE} flex flex-col`}>
+            <Field
+              as="textarea"
+              label={t.lowongan.textLabel}
+              hint={t.lowongan.textHint}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={14}
+              disabled={pending}
+              className="flex-1"
+              inputClassName="flex-1"
+            />
+          </div>
+          <div className="flex flex-col gap-8">
+            <div className={`${SURFACE} flex flex-col gap-5`}>
+              <Field
+                type="url"
+                inputMode="url"
+                label={t.lowongan.urlLabel}
+                hint={t.lowongan.urlHint}
+                placeholder="https://"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                disabled={pending}
+              />
+              <fieldset className="flex flex-col gap-2" disabled={pending}>
+                <legend className="pb-1 text-[16px] font-[600] text-ink">{t.lowongan.portfolioLabel}</legend>
+                <p className="text-callout text-ink-soft">{t.lowongan.portfolioHint}</p>
+                <FileDrop onFile={setPortfolio} disabled={pending} />
+              </fieldset>
+            </div>
+            {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
+            <div className="flex flex-col">
+              <Button type="submit" disabled={!text.trim() && !url.trim()} pending={pending}>
+                {t.lowongan.submit}
+              </Button>
+            </div>
           </div>
         </form>
-        <CaseAside />
-        </div>
+        <section className="night halftone flex flex-col gap-4 overflow-hidden rounded-lg border-[3px] border-edge p-5 shadow-(--shadow-surface) sm:p-7" aria-labelledby="checks-title">
+          <h2 id="checks-title" className="text-title-1">{t.lowongan.checksTitle}</h2>
+          <ul className="flex flex-wrap gap-3">
+            {AD_RULES.map((id) => (
+              <li key={id} className="tag">{t.lowongan.rules[id]}</li>
+            ))}
+          </ul>
+        </section>
+        </>
       )}
     </div>
   );
@@ -91,6 +109,7 @@ export default function LowonganPage() {
 function Result({ check, portfolioFile, onAgain }: { check: AdCheck; portfolioFile: File | null; onAgain: () => void }) {
   const { t } = useLang();
   const [copied, setCopied] = useState<boolean | null>(null);
+  const [match, setMatch] = useState<CvMatch | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   const flags = check.flags
@@ -141,7 +160,7 @@ function Result({ check, portfolioFile, onAgain }: { check: AdCheck; portfolioFi
       )}
 
       <div className="flex min-w-0 flex-col gap-8">
-      <CvMatchSection adText={check.adText} portfolioFile={portfolioFile} />
+      <CvMatchSection adText={check.adText} portfolioFile={portfolioFile} onResult={setMatch} />
       {check.inclusiveRewrite && (
         <section className={`${SURFACE} flex flex-col gap-3`} aria-labelledby="rewrite-title">
           <h2 id="rewrite-title" className="text-title-2 text-ink">
@@ -154,6 +173,8 @@ function Result({ check, portfolioFile, onAgain }: { check: AdCheck; portfolioFi
 
       </div>
       </div>
+
+      <ExportResult kind="ad" result={{ ...check, match: match ?? undefined }} />
 
       <div className="flex flex-wrap gap-3">
         {check.inclusiveRewrite && (

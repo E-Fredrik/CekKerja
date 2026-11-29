@@ -66,13 +66,14 @@ export async function POST(req: Request) {
     return fail(badEmail ? "emailInvalid" : "invalid", 400);
   }
 
-  const { to, mail } = buildEmail(parsed.data);
+  const to = parsed.data.to;
   if (!allowRecipient(to.toLowerCase()) || !allowAll("all")) return fail("rateLimited", 429);
 
   const blocked = await requirePremiumIfConfigured(req);
   if (blocked) return blocked;
 
   try {
+    const { mail } = await buildEmail(parsed.data);
     await sendMail(to, mail);
   } catch (error) {
     const notConfigured = error instanceof Error && error.message === "SMTP is not configured";

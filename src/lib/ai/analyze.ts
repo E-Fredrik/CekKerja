@@ -1,19 +1,22 @@
 import { embedTexts, fileToPart, generateJson, type Mode } from "./gemini.ts";
 import { ContractResult, type Clause, type Verdict } from "./schemas.ts";
-import type { Lang } from "../http.ts";
 import { ruleById, rulesFor } from "../legal/rules.ts";
 import { checkDuration, checkWage, type NumberFinding } from "../legal/checks.ts";
 import { citedTexts, type CitedText } from "../legal/corpus.ts";
 import { relatedArticles } from "../legal/retrieve.ts";
 import { minimumWageFor, type MinimumWage } from "../legal/wages.ts";
 import { passwordCheckSupabase } from "../db/admin.ts";
+import { extractPdf } from "../review/extract.ts";
+import { reviewDocument, type ReviewedDocument } from "./review.ts";
+import { BadRequest, type Lang } from "../http.ts";
+import { strings } from "../i18n.ts";
 
 export type CheckedClause = Clause & { source: string | null; citations: CitedText[]; related: CitedText | null };
 export type FindRelated = (texts: string[]) => Promise<(CitedText | null)[]>;
 
 const findRelated: FindRelated = (texts) =>
   relatedArticles(texts, passwordCheckSupabase(), (queries) => embedTexts(queries, "RETRIEVAL_QUERY"));
-export type ContractCheck = Omit<ContractResult, "clauses"> & { clauses: CheckedClause[]; numberChecks: NumberFinding[] };
+export type ContractCheck = Omit<ContractResult, "clauses"> & { clauses: CheckedClause[]; numberChecks: NumberFinding[]; document?: ReviewedDocument };
 
 const NUMBER_RULES = new Set(["minimum-wage", "internship-length", "pkwt-length"]);
 
@@ -58,6 +61,17 @@ export async function addRelatedArticles(check: ContractCheck, related: FindRela
   return { ...check, clauses };
 }
 
+async function readTextPdf(file: File) {
+  if (file.type !== "application/pdf") return null;
+  try {
+    const pdf = await extractPdf(new Uint8Array(await file.arrayBuffer()));
+    return pdf.tooLong || pdf.segments.length > 0 ? pdf : null;
+  } catch (e) {
+    console.warn("PDF text not read:", e instanceof Error ? e.message : "unknown error");
+    return null;
+  }
+}
+
 export async function analyzeContract(
   file: File,
   lang: Lang,
@@ -65,6 +79,10 @@ export async function analyzeContract(
   generate = generateJson,
   related = findRelated,
 ): Promise<ContractCheck> {
-  const result = await generate(ContractResult, contractPrompt(lang), [await fileToPart(file)], mode);
-  return addRelatedArticles(applyNumberChecks(result, minimumWageFor(result.province)), related);
+  const finish = (result: ContractResult) => addRelatedArticles(applyNumberChecks(result, minimumWageFor(result.province)), related);
+  const pdf = await readTextPdf(file);
+  if (!pdf) return finish(await generate(ContractResult, contractPrompt(lang), [await fileToPart(file)], mode));
+  if (pdf.tooLong) throw new BadRequest(strings[lang].kontrak.doc.tooLong);
+  const { result, document } = await reviewDocument(pdf, lang, mode, generate);
+  return { ...(await finish(result)), document };
 }

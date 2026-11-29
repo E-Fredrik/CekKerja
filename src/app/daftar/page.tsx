@@ -1,10 +1,10 @@
 import { AuthForm } from "@/components/auth/AuthForm.tsx";
-import { AuthShell } from "@/components/auth/AuthShell.tsx";
+import { SignUpShell } from "@/components/auth/AuthShell.tsx";
 
 export default function DaftarPage() {
   return (
-    <AuthShell>
+    <SignUpShell>
       <AuthForm mode="signup" />
-    </AuthShell>
+    </SignUpShell>
   );
 }
