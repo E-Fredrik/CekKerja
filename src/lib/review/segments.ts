@@ -6,7 +6,7 @@ export type Segment = { id: number; page: number; text: string; boxes: Box[] };
 
 type Line = { text: string; box: Box };
 
-const STARTS_BLOCK = /^(pasal\s+\d+|bab\s+[ivxlc\d]+|article\s+\d+|\d{1,2}[.)]\s|\(\d{1,2}\)|[a-z][.)]\s|[-•‣▪]\s)/i;
+const STARTS_BLOCK = /^(pasal\s+\d+|bab\s+[ivxlc\d]+|article\s+\d+|\d{1,2}(\.\d{1,2})+[.)]?\s|\d{1,2}[.)]\s|\(\d{1,2}\)|[a-z][.)]\s|[-•‣▪]\s)/i;
 
 function union(a: Box, b: Box): Box {
   const x = Math.min(a.x, b.x);
