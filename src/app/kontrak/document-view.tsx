@@ -3,20 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { CheckedClause } from "@/lib/ai/analyze.ts";
-import type { ReviewedDocument, ReviewedSegment } from "@/lib/ai/review.ts";
+import type { ReviewedDocument } from "@/lib/ai/review.ts";
 import type { Verdict } from "@/lib/ai/schemas.ts";
 import type { NumberFinding } from "@/lib/legal/checks.ts";
 import { numberLine } from "@/lib/legal/number-line.ts";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import type { Box } from "@/lib/review/segments.ts";
 
 const MARK: Record<Verdict, string> = { red: "bg-stop/25 border-stop", yellow: "bg-warn/35 border-warn-text", green: "bg-go/20 border-go" };
 const WASH: Record<Verdict, string> = { red: "bg-stop-wash", yellow: "bg-warn-wash", green: "bg-go-wash" };
 const MAX_PIXEL_RATIO = 1.5;
+const OPEN_GREENS = 2;
 
 const codeOf = (index: number) => `K-${String(index + 1).padStart(2, "0")}`;
 const percent = (value: number) => `${Math.min(Math.max(value, 0), 1) * 100}%`;
+const place = (box: Box) => ({ left: percent(box.x), top: percent(box.y), width: percent(box.width), height: percent(box.height) });
+const VERDICT_ORDER: Record<Verdict, number> = { red: 0, yellow: 1, green: 2 };
 
 function usePdf(file: File) {
   const [state, setState] = useState<{ pdf: PDFDocumentProxy | null; failed: boolean }>({ pdf: null, failed: false });
@@ -81,7 +85,10 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
 
   function select(clause: number, target: "note" | "mark") {
     setActive(clause);
-    window.document.getElementById(`${target}-${clause}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    const element = window.document.getElementById(`${target}-${clause}`);
+    const group = element?.closest("details");
+    if (group) group.open = true;
+    element?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   return (
@@ -97,77 +104,108 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
 
       {reviewed.pages.map((size, page) => {
         const segments = reviewed.segments.filter((s) => s.page === page);
-        const marked = segments.filter((s): s is ReviewedSegment & { clause: number } => s.clause !== null && s.clause < clauses.length);
+        const marked = segments.flatMap((segment) => {
+          if (!segment.checked) return [];
+          const index = segment.clause !== null && segment.clause < clauses.length ? segment.clause : null;
+          return [{ boxes: segment.boxes, index, verdict: index === null ? ("green" as const) : clauses[index].verdict }];
+        });
+        const noted = marked.flatMap((m) => (m.index === null ? [] : [m.index]));
+        const concerns = noted.filter((i) => clauses[i].verdict !== "green").sort((a, b) => VERDICT_ORDER[clauses[a].verdict] - VERDICT_ORDER[clauses[b].verdict] || a - b);
+        const fine = noted.filter((i) => clauses[i].verdict === "green");
         const label = d.page.replace("{n}", String(page + 1));
+        const note = (index: number) => (
+          <Note key={index} index={index} clause={clauses[index]} active={active === index} numberChecks={numberChecks} onSelect={() => select(index, "mark")} />
+        );
         return (
-          <div key={page} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-            <figure className="flex min-w-0 flex-col gap-2">
+          <div key={page} className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <figure className="flex min-w-0 flex-col gap-2 self-start">
               <figcaption className="tag">{label}</figcaption>
-              <div className="relative overflow-hidden rounded-md border-[3px] border-edge bg-white shadow-(--shadow-surface)" style={{ aspectRatio: `${size.width} / ${size.height}` }}>
+              <div className="relative overflow-hidden rounded-md border-[3px] border-edge bg-white shadow-(--shadow-surface) [--ink:black] [--surface:white]" style={{ aspectRatio: `${size.width} / ${size.height}` }}>
                 <PageCanvas pdf={pdf} number={page + 1} label={label} />
                 {segments.filter((s) => !s.checked).map((segment, i) =>
                   segment.boxes.map((box, j) => (
-                    <span key={`${i}-${j}`} aria-hidden="true" className="absolute border-2 border-dashed border-line-strong" style={{ left: percent(box.x), top: percent(box.y), width: percent(box.width), height: percent(box.height) }} />
+                    <span key={`${i}-${j}`} aria-hidden="true" className="absolute border-2 border-dashed border-line-strong" style={place(box)} />
                   )),
                 )}
-                {marked.map((segment) => {
-                  const clause = clauses[segment.clause];
-                  return segment.boxes.map((box, j) => (
-                    <button
-                      key={`${segment.clause}-${j}`}
-                      id={j === 0 ? `mark-${segment.clause}` : undefined}
-                      type="button"
-                      tabIndex={j === 0 ? 0 : -1}
-                      aria-label={`${codeOf(segment.clause)} ${t.verdict[clause.verdict]} ${clause.title}`}
-                      aria-pressed={active === segment.clause}
-                      onClick={() => select(segment.clause, "note")}
-                      className={`absolute cursor-pointer border-l-0 mix-blend-multiply ${MARK[clause.verdict]} ${active === segment.clause ? "border-2 border-solid" : "border-b-2"}`}
-                      style={{ left: percent(box.x), top: percent(box.y), width: percent(box.width), height: percent(box.height) }}
-                    />
-                  ));
-                })}
-                {marked.map((segment) => (
-                  <span key={segment.clause} aria-hidden="true" className="pointer-events-none absolute left-[0.5%]" style={{ top: percent(segment.boxes[0].y) }}>
-                    <VerdictSign verdict={clauses[segment.clause].verdict} size={16} />
+                {marked.map(({ boxes, index, verdict }, m) =>
+                  boxes.map((box, j) =>
+                    index === null ? (
+                      <span key={`${m}-${j}`} aria-hidden="true" className={`absolute border-b-2 mix-blend-multiply ${MARK[verdict]}`} style={place(box)} />
+                    ) : (
+                      <button
+                        key={`${m}-${j}`}
+                        id={j === 0 ? `mark-${index}` : undefined}
+                        type="button"
+                        tabIndex={j === 0 ? 0 : -1}
+                        aria-label={`${codeOf(index)} ${t.verdict[verdict]} ${clauses[index].title}`}
+                        aria-pressed={active === index}
+                        onClick={() => select(index, "note")}
+                        className={`absolute cursor-pointer border-l-0 mix-blend-multiply ${MARK[verdict]} ${active === index ? "border-2 border-solid" : "border-b-2"}`}
+                        style={place(box)}
+                      />
+                    ),
+                  ),
+                )}
+                {marked.map(({ boxes, verdict }, m) => (
+                  <span key={m} aria-hidden="true" className="pointer-events-none absolute left-[0.5%]" style={{ top: percent(boxes[0].y) }}>
+                    <VerdictSign verdict={verdict} size={16} />
                   </span>
                 ))}
               </div>
             </figure>
 
-            <ol className="flex min-w-0 flex-col gap-3 lg:pt-9">
-              {marked.length === 0 && <li className="text-callout text-ink-soft">{d.noNotes}</li>}
-              {marked.map(({ clause: index }) => {
-                const clause = clauses[index];
-                const number = numberChecks.find((check) => check.ruleId === clause.ruleId);
-                return (
-                  <li key={index} id={`note-${index}`} className={`flex flex-col gap-2 rounded-md border-[3px] border-edge p-4 text-ink ${active === index ? WASH[clause.verdict] : "bg-surface"}`}>
-                    <button type="button" onClick={() => select(index, "mark")} className="flex cursor-pointer items-start gap-2 text-left">
-                      <VerdictSign verdict={clause.verdict} size={22} />
-                      <span className="flex-1 text-headline">
-                        {t.verdict[clause.verdict]} {clause.title}
-                      </span>
-                      <span className="text-code text-ink-soft">{codeOf(index)}</span>
-                    </button>
-                    {number && <p className="text-callout font-[800]">{numberLine(number, t.kontrak)}</p>}
-                    <p className="text-callout">{clause.explanation}</p>
-                    {clause.verdict !== "green" && (
-                      <>
-                        <p className="text-footnote text-ink-soft">{t.finding.legalBasis} {clause.source ?? t.kontrak.noSource}</p>
-                        {clause.questionToAsk && <p className="text-callout"><span className="font-[800]">{t.finding.question}</span> {clause.questionToAsk}</p>}
-                      </>
-                    )}
-                    {(clause.related ? [clause.related] : clause.citations).map((article) => (
-                      <a key={article.label} href={article.url} target="_blank" rel="noopener noreferrer" className="text-footnote text-sign-blue underline underline-offset-4">
-                        {clause.related ? t.finding.relatedArticle : t.finding.articleText}: {article.label}
-                      </a>
-                    ))}
-                  </li>
-                );
-              })}
-            </ol>
+            <div className="relative min-w-0 lg:min-h-48">
+              <div tabIndex={0} role="region" aria-label={`${d.notes} ${label}`} className="flex flex-col gap-3 lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain lg:pt-9 lg:pr-2 lg:pb-2">
+                {noted.length === 0 && <p className="text-callout text-ink-soft">{d.noNotes}</p>}
+                {concerns.length > 0 && <ol className="flex flex-col gap-3">{concerns.map(note)}</ol>}
+                {fine.length > 0 && (
+                  <details open={fine.length <= OPEN_GREENS} className="group shrink-0 rounded-md border-[3px] border-edge bg-go-wash">
+                    <summary className="flex cursor-pointer items-center gap-2 p-4 text-headline text-ink">
+                      <VerdictSign verdict="green" size={22} />
+                      <span className="flex-1">{d.fine.replace("{count}", String(fine.length))}</span>
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180">
+                        <path d="M3 6l5 5 5-5" stroke="currentColor" strokeWidth="2.5" />
+                      </svg>
+                    </summary>
+                    <ol className="flex flex-col gap-3 px-3 pb-3">{fine.map(note)}</ol>
+                  </details>
+                )}
+              </div>
+            </div>
           </div>
         );
       })}
     </section>
+  );
+}
+
+type NoteProps = { index: number; clause: CheckedClause; active: boolean; numberChecks: NumberFinding[]; onSelect: () => void };
+
+function Note({ index, clause, active, numberChecks, onSelect }: NoteProps) {
+  const { t } = useLang();
+  const number = numberChecks.find((check) => check.ruleId === clause.ruleId);
+  return (
+    <li id={`note-${index}`} className={`flex flex-col gap-2 rounded-md border-[3px] border-edge p-4 text-ink ${active ? WASH[clause.verdict] : "bg-surface"}`}>
+      <button type="button" onClick={onSelect} className="flex cursor-pointer items-start gap-2 text-left">
+        <VerdictSign verdict={clause.verdict} size={22} />
+        <span className="flex-1 text-headline">
+          {t.verdict[clause.verdict]} {clause.title}
+        </span>
+        <span className="text-code text-ink-soft">{codeOf(index)}</span>
+      </button>
+      {number && <p className="text-callout font-[800]">{numberLine(number, t.kontrak)}</p>}
+      <p className="text-callout">{clause.explanation}</p>
+      {clause.verdict !== "green" && (
+        <>
+          <p className="text-footnote text-ink-soft">{t.finding.legalBasis} {clause.source ?? t.kontrak.noSource}</p>
+          {clause.questionToAsk && <p className="text-callout"><span className="font-[800]">{t.finding.question}</span> {clause.questionToAsk}</p>}
+        </>
+      )}
+      {(clause.related ? [clause.related] : clause.citations).map((article) => (
+        <a key={article.label} href={article.url} target="_blank" rel="noopener noreferrer" className="text-footnote text-sign-blue underline underline-offset-4">
+          {clause.related ? t.finding.relatedArticle : t.finding.articleText}: {article.label}
+        </a>
+      ))}
+    </li>
   );
 }
