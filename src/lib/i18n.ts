@@ -33,6 +33,8 @@ const id = {
     questions: "{count} pertanyaan latihan",
   },
   footer: {
+    helpTitle: "Punya kasus nyata?",
+    help: "Hubungi Dinas Tenaga Kerja (Disnaker) di daerahmu atau Lembaga Bantuan Hukum (LBH) terdekat.",
     disclaimer:
       "Cek Kerja memberikan informasi untuk membantu kamu memahami dokumen kerja. Ini bukan nasihat hukum.",
   },
@@ -620,6 +622,8 @@ const en: Dict = {
     questions: "{count} practice questions",
   },
   footer: {
+    helpTitle: "Facing a real case?",
+    help: "Contact the manpower office (Disnaker) in your area or the nearest legal aid institute (LBH).",
     disclaimer:
       "Cek Kerja provides information to help you understand work documents. This is not legal advice.",
   },
