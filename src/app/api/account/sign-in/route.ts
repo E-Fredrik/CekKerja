@@ -28,7 +28,9 @@ export async function POST(req: Request) {
   const email = body.email.trim();
   let account: SignUpResult;
   if (body.mode === "signup") {
-    account = await createPendingUser(admin, { email, password: body.password, name: body.name, status: body.status });
+    account = await createPendingUser(admin, { email, password: body.password, name: body.name, status: body.status }).catch(
+      (): SignUpResult => ({ ok: false, error: "unknown" }),
+    );
   } else {
     const { data, error } = await checker.auth.signInWithPassword({ email, password: body.password });
     if (data.session) await checker.auth.signOut();
@@ -37,7 +39,10 @@ export async function POST(req: Request) {
         ? { ok: true, user: { id: data.user.id, email: data.user.email } }
         : { ok: false, error: error ? authServerError(error) : "unknown" };
   }
-  if (!account.ok) return fail(account.error, account.error === "rateLimited" ? 429 : 400);
+  if (!account.ok) {
+    const { error, retryAfterSeconds } = account;
+    return fail(error, error === "rateLimited" || error === "resendWait" ? 429 : 400, { retryAfterSeconds });
+  }
 
   try {
     const sent = await sendSignInCode(admin, secret, account.user, body.lang);
