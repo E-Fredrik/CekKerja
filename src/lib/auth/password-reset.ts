@@ -31,7 +31,7 @@ export async function requestPasswordReset(admin: SupabaseClient, secret: string
   if (throttled) return throttled;
   const id = await accountIdByEmail(admin, email);
   if (!id) return { ok: true, challengeId: randomUUID() };
-  return sendSignInCode(admin, resetSecret(secret), { id, email }, lang, resetCodeTemplate);
+  return sendSignInCode(admin, resetSecret(secret), { id, email }, lang, resetCodeTemplate, "reset");
 }
 
 export type ResetResult = { ok: true } | { ok: false; error: AuthServerError; attemptsLeft?: number };

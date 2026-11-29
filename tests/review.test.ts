@@ -185,3 +185,21 @@ test("a new page that starts with a capital or a numbered clause is not joined t
   const segments = segmentPages([[line("Pekerja menjalani masa percobaan selama tiga bulan dan", 0.1)], [line("Pasal 2 Upah", 0.1)], [line("dibayar.", 0.1)]]);
   assert.equal(pageContinuations(segments).size, 0);
 });
+
+test("a scanned page in a text contract is read from the file and listed without highlights", async () => {
+  const file = await makePdf([["Pasal 1", "Pekerja berhak atas upah bulanan."], []]);
+  const text = fakeAi();
+  const sent: boolean[] = [];
+  const generate = (async (schema: unknown, system: string, parts: { text?: string; inlineData?: unknown }[], mode: "fast") => {
+    if (!system.startsWith("You read the scanned")) return (text as unknown as (...a: unknown[]) => unknown)(schema, system, parts, mode);
+    sent.push(Boolean(parts[0].inlineData));
+    assert.match(system, /counting from 1: 2\./);
+    const clause = { title: "t", text: "Ijazah ditahan.", verdict: "red", ruleId: "document-holding", explanation: "e", questionToAsk: "q" };
+    return { clauses: [{ ...clause, page: 2 }, { ...clause, text: "from a text page", page: 1 }] };
+  }) as unknown as typeof generateJson;
+  const out = await analyzeContract(file, "id", "fast", generate, noRelated);
+  assert.deepEqual(sent, [true]);
+  assert.equal(out.clauses.filter((c) => c.text === "Ijazah ditahan.").length, 1);
+  assert.equal(out.clauses.some((c) => c.text === "from a text page"), false);
+  assert.deepEqual(out.document?.segments.filter((s) => s.page === 1).map((s) => s.boxes), [[]]);
+});

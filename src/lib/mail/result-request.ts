@@ -8,6 +8,7 @@ const verdict = z.enum(["red", "yellow", "green"]);
 const text = (max: number) => z.string().max(max);
 const line = (max: number) => z.string().max(max).regex(/^[^\r\n]*$/, "single line only");
 const source = z.string().max(300).nullable().optional();
+const seal = z.string().max(64).optional();
 
 const numberCheck = z.object({ ruleId: line(80), verdict, found: z.number(), limit: z.number(), basis: line(200).optional() });
 
@@ -29,6 +30,7 @@ const contractResult = z.object({
     .max(MAX_CLAUSES),
   numberChecks: z.array(numberCheck).max(MAX_MATCH_ITEMS).optional().catch(undefined),
   negotiationMessage: text(6000).optional(),
+  seal,
 });
 
 const match = z.object({
@@ -49,6 +51,7 @@ const match = z.object({
       }),
     )
     .max(MAX_MATCH_ITEMS),
+  seal,
 });
 
 const adResult = z.object({
@@ -69,6 +72,7 @@ const adResult = z.object({
     .max(MAX_ITEMS),
   inclusiveRewrite: text(8000).optional(),
   match: match.optional(),
+  seal,
 });
 
 const interviewResult = z.object({
@@ -86,7 +90,10 @@ const interviewResult = z.object({
     )
     .max(MAX_ITEMS),
   questionsToAskThem: z.array(text(1000)).max(MAX_ITEMS).optional(),
+  seal,
 });
+
+export const SEALED_SHAPES = { ad: adResult, contract: contractResult, interview: interviewResult, match };
 
 const contract = z.object({ kind: z.literal("contract"), result: contractResult });
 const ad = z.object({ kind: z.literal("ad"), result: adResult });

@@ -79,11 +79,11 @@ export function checkUrl(input: string, base?: URL): URL {
   return url;
 }
 
-export async function assertPublicHost(url: URL, resolve: Lookup = systemLookup): Promise<void> {
+export async function assertPublicHost(url: URL, resolve: Lookup = systemLookup): Promise<string[]> {
   const host = hostOf(url);
   if (isIP(host)) {
     if (isBlockedAddress(host)) throw new ScrapeError("blocked_address", `${host} is a private or local address`);
-    return;
+    return [host];
   }
   let addresses: string[];
   try {
@@ -95,4 +95,5 @@ export async function assertPublicHost(url: URL, resolve: Lookup = systemLookup)
   if (addresses.some(isBlockedAddress)) {
     throw new ScrapeError("blocked_address", `${host} points to a private or local address`);
   }
+  return addresses;
 }

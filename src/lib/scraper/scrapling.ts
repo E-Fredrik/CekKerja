@@ -69,8 +69,10 @@ export async function readWithScrapling(input: string, options: ScraplingOptions
   const timeout = (options.timeoutMs ?? TIMEOUT_MS) + PYTHON_STARTUP_MS;
   let url = checkUrl(input);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    url = await assertReadable(url, options);
-    const out = parseScraplingOutput(await run(python, [SCRIPT_PATH, url.href], { timeout, maxBuffer: MAX_OUTPUT_BYTES }));
+    const checked = await assertReadable(url, options);
+    url = checked.url;
+    const args = [SCRIPT_PATH, url.href, checked.addresses.join(",")];
+    const out = parseScraplingOutput(await run(python, args, { timeout, maxBuffer: MAX_OUTPUT_BYTES }));
     if ("error" in out) throw new ScraplingUnavailable(out.error);
     if (out.status >= 300 && out.status < 400 && out.location) {
       url = checkUrl(out.location, url);

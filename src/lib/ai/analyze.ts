@@ -103,6 +103,6 @@ export async function analyzeContract(
   const pdf = await readTextPdf(file, lang);
   if (!pdf) return finish(await generate(ContractResult, contractPrompt(lang), [await fileToPart(file)], mode));
   if (pdf.tooLong) throw new BadRequest(strings[lang].kontrak.doc.tooLong, "pdfTooLong");
-  const { result, document } = await reviewDocument(pdf, lang, mode, generate);
+  const { result, document } = await reviewDocument(pdf, lang, mode, generate, () => fileToPart(file));
   return { ...(await finish(result)), document };
 }

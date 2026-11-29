@@ -190,14 +190,14 @@ const asScrapeError = (error: unknown, signal: AbortSignal) =>
       ? new ScrapeError("timeout", "The page took too long to answer")
       : new ScrapeError("network", "Could not reach the page");
 
-export async function assertReadable(input: URL, options: FetchOptions = {}): Promise<URL> {
+export async function assertReadable(input: URL, options: FetchOptions = {}): Promise<{ url: URL; addresses: string[] }> {
   const signal = AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS);
   const session = newSession(options, signal);
   try {
     const url = guardSite(input);
-    await untilAborted(assertPublicHost(url, session.lookup), signal);
+    const addresses = await untilAborted(assertPublicHost(url, session.lookup), signal);
     if (!isLinkedInJobUrl(url)) await assertRobotsAllow(url, session);
-    return url;
+    return { url, addresses };
   } catch (error) {
     throw asScrapeError(error, signal);
   }

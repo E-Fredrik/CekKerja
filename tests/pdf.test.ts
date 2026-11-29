@@ -83,3 +83,21 @@ test("the PDF file name uses the date in Jakarta, not in UTC", () => {
   assert.equal(pdfFileName("ad", new Date("2026-11-29T18:30:00Z")), "cek-kerja-ad-2026-11-30.pdf");
   assert.equal(pdfFileName("contract", new Date("2026-11-30T16:59:00Z")), "cek-kerja-contract-2026-11-30.pdf");
 });
+
+test("an export is accepted only when the result is exactly what the server signed", async () => {
+  const { isUnchanged, sealed } = await import("../src/lib/mail/seal.ts");
+  const { ResultRequest } = await import("../src/lib/mail/result-request.ts");
+  const match = { score: 50, summary: "s", suitability: { level: "possible", why: [], whyNot: [] }, requirements: [] };
+  const ad = { role: "r", company: "c", summary: "s", flags: [], adText: "kept out of the report" };
+  const signed = JSON.parse(JSON.stringify(sealed("ad", ad, "secret")));
+  const signedMatch = sealed("match", match, "secret");
+  const request = (result: unknown) => ResultRequest.parse({ kind: "ad", lang: "en", result });
+  assert.equal(isUnchanged(request(signed), "secret"), true);
+  assert.equal(isUnchanged(request({ ...signed, match: signedMatch }), "secret"), true);
+  assert.equal(isUnchanged(request({ ...signed, summary: "changed" }), "secret"), false);
+  assert.equal(isUnchanged(request({ ...signed, match: { ...signedMatch, score: 100 } }), "secret"), false);
+  assert.equal(isUnchanged(request({ ...signed, match }), "secret"), false);
+  assert.equal(isUnchanged(request(ad), "secret"), false);
+  assert.equal(isUnchanged(request(signed), "other"), false);
+  assert.equal(isUnchanged(request(ad), null), true);
+});

@@ -647,6 +647,7 @@ test("readWithScrapling checks robots.txt, runs the script once per hop and retu
     ["py", true, "https://jobs.example.com/lowongan/1"],
   ]);
   assert.equal(calls[0].timeout, TIMEOUT_MS + PYTHON_STARTUP_MS);
+  assert.equal(calls[0].args[2], (await publicLookup()).join(","));
   assert.deepEqual(fetches.map((c) => c.url), ["https://jobs.example.com/robots.txt", "https://jobs.example.com/robots.txt"]);
 });
 

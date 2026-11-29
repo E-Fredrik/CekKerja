@@ -119,9 +119,10 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
         const noted = [...new Set(marked.flatMap((m) => (m.index === null ? [] : [m.index])))];
         const concerns = noted.filter((i) => clauses[i].verdict !== "green").sort((a, b) => VERDICT_ORDER[clauses[a].verdict] - VERDICT_ORDER[clauses[b].verdict] || a - b);
         const fine = noted.filter((i) => clauses[i].verdict === "green").sort((a, b) => a - b);
+        const scanned = segments.length > 0 && segments.every((s) => s.boxes.length === 0);
         const label = d.page.replace("{n}", String(page + 1));
         const note = (index: number) => (
-          <Note key={index} index={index} code={codes[index]} clause={clauses[index]} active={active === index} numberChecks={numberChecks} onSelect={() => select(index, "mark")} />
+          <Note key={index} index={index} code={codes[index]} clause={clauses[index]} active={active === index} numberChecks={numberChecks} quoted={scanned} onSelect={() => select(index, "mark")} />
         );
         return (
           <div key={page} className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -153,7 +154,7 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
                     ),
                   ),
                 )}
-                {marked.map(({ boxes, verdict }, m) => (
+                {marked.filter((m) => m.boxes.length > 0).map(({ boxes, verdict }, m) => (
                   <span key={m} aria-hidden="true" className="pointer-events-none absolute left-[0.5%]" style={{ top: percent(boxes[0].y) }}>
                     <VerdictSign verdict={verdict} size={16} />
                   </span>
@@ -163,6 +164,7 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
 
             <div className="relative min-w-0 lg:min-h-48">
               <div tabIndex={0} role="region" aria-label={`${d.notes} ${label}`} className="flex flex-col gap-3 lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain lg:pt-9 lg:pr-2 lg:pb-2">
+                {scanned && <p className="text-callout text-ink-soft">{d.scanned}</p>}
                 {noted.length === 0 && <p className="text-callout text-ink-soft">{d.noNotes}</p>}
                 {concerns.length > 0 && <ol className="flex flex-col gap-3">{concerns.map(note)}</ol>}
                 {fine.length > 0 && (
@@ -186,9 +188,9 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
   );
 }
 
-type NoteProps = { index: number; code: string; clause: CheckedClause; active: boolean; numberChecks: NumberFinding[]; onSelect: () => void };
+type NoteProps = { index: number; code: string; clause: CheckedClause; active: boolean; numberChecks: NumberFinding[]; quoted: boolean; onSelect: () => void };
 
-function Note({ index, code, clause, active, numberChecks, onSelect }: NoteProps) {
+function Note({ index, code, clause, active, numberChecks, quoted, onSelect }: NoteProps) {
   const { t } = useLang();
   const number = numberChecks.find((check) => check.ruleId === clause.ruleId);
   return (
@@ -201,6 +203,7 @@ function Note({ index, code, clause, active, numberChecks, onSelect }: NoteProps
         <span className="text-code text-ink-soft">{code}</span>
       </button>
       {number && <p className="text-callout font-[800]">{numberLine(number, t.kontrak)}</p>}
+      {quoted && <blockquote className="rounded-md bg-surface-2 px-3 py-2 text-quote">{clause.text}</blockquote>}
       <p className="text-callout">{clause.explanation}</p>
       {clause.verdict !== "green" && (
         <>

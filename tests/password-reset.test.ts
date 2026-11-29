@@ -64,3 +64,23 @@ test("a password over 72 bytes is refused before the reset code is used up", asy
   const result = await completePasswordReset(admin, "secret", sessions, { challengeId: "c", code: "123456", newPassword: `Aa1!${"x".repeat(100)}` });
   assert.deepEqual(result, { ok: false, error: "weakPassword" });
 });
+
+const codeTable = (rows: Record<string, unknown>[]) => {
+  const single = { maybeSingle: async () => ({ data: rows[0] ?? null, error: null }) };
+  return {
+    from: () => ({
+      select: () => ({ eq: () => ({ gte: async () => ({ data: rows, error: null }), neq: () => single }) }),
+      update: () => ({ eq: async () => ({ error: null }) }),
+    }),
+  } as unknown as Admin;
+};
+
+test("reset codes do not use up the sign in code limit and cannot be resent as sign in codes", async () => {
+  const { RESET_MARK, challengeOwner, releaseEarlierCodes } = await import("../src/lib/auth/challenges.ts");
+  const created_at = new Date(Date.now() - 5 * 60_000).toISOString();
+  const rows = (code_hash: string) => Array.from({ length: 5 }, () => ({ created_at, code_hash, user_id: "user-1" }));
+  assert.equal(await releaseEarlierCodes(codeTable(rows(`${RESET_MARK}ab`)), "user-1"), null);
+  assert.ok((await releaseEarlierCodes(codeTable(rows("ab")), "user-1"))! > 0);
+  assert.equal(await challengeOwner(codeTable(rows(`${RESET_MARK}ab`)), "c"), null);
+  assert.equal(await challengeOwner(codeTable(rows("ab")), "c"), "user-1");
+});

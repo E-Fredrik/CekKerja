@@ -5,6 +5,7 @@ import { clientKey, fail } from "../../../lib/auth/account-api.ts";
 import { SignInNeeded, readCappedText } from "../../../lib/http.ts";
 import { createRateLimiter, MAX_EMAIL_REQUEST_BYTES } from "../../../lib/mail/email-request.ts";
 import { ResultRequest } from "../../../lib/mail/result-request.ts";
+import { isUnchanged } from "../../../lib/mail/seal.ts";
 import { renderResultPdf } from "../../../lib/pdf/render.ts";
 import { pdfFileName } from "../../../lib/pdf/report.ts";
 
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
 
   const blocked = await requireSignInIfConfigured();
   if (blocked) return blocked;
+  if (!isUnchanged(parsed.data)) return fail("changed", 400);
 
   try {
     const pdf = await renderResultPdf(parsed.data);

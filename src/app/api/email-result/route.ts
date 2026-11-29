@@ -5,6 +5,7 @@ import { signedInUserId } from "../../../lib/cv/store.ts";
 import { supabaseConfig } from "../../../lib/db/config.ts";
 import { SignInNeeded, readCappedText } from "../../../lib/http.ts";
 import { buildEmail, createRateLimiter, EmailRequest, MAX_EMAIL_REQUEST_BYTES } from "../../../lib/mail/email-request.ts";
+import { isUnchanged } from "../../../lib/mail/seal.ts";
 import { sendMail } from "../../../lib/mail/send.ts";
 
 const allowIp = createRateLimiter(5, 10 * 60 * 1000);
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
 
   const blocked = await requirePremiumIfConfigured(req);
   if (blocked) return blocked;
+  if (!isUnchanged(parsed.data)) return fail("changed", 400);
 
   try {
     const { mail } = await buildEmail(parsed.data);
