@@ -1,6 +1,7 @@
 import { NO_STORE, SignInRequest, clientKey, fail, isSmtpMissing, readJson } from "../../../../lib/auth/account-api.ts";
 import { sendSignInCode } from "../../../../lib/auth/challenges.ts";
 import { authServerError } from "../../../../lib/auth/session-user.ts";
+import { createPendingUser, type SignUpResult } from "../../../../lib/auth/sign-up.ts";
 import { validateAuth } from "../../../../lib/auth/validate.ts";
 import { adminSupabase, passwordCheckSupabase, serverSecret } from "../../../../lib/db/admin.ts";
 import { createRateLimiter } from "../../../../lib/mail/email-request.ts";
@@ -25,15 +26,21 @@ export async function POST(req: Request) {
   if (!admin || !secret || !checker) return fail("notConfigured", 503);
 
   const email = body.email.trim();
-  const { data, error } =
-    body.mode === "signup"
-      ? await checker.auth.signUp({ email, password: body.password, options: { data: { name: body.name, status: body.status } } })
-      : await checker.auth.signInWithPassword({ email, password: body.password });
-  if (data.session) await checker.auth.signOut();
-  if (error || !data.user?.email) return fail(error ? authServerError(error) : "unknown", error?.status === 429 ? 429 : 400);
+  let account: SignUpResult;
+  if (body.mode === "signup") {
+    account = await createPendingUser(admin, { email, password: body.password, name: body.name, status: body.status });
+  } else {
+    const { data, error } = await checker.auth.signInWithPassword({ email, password: body.password });
+    if (data.session) await checker.auth.signOut();
+    account =
+      !error && data.user?.email
+        ? { ok: true, user: { id: data.user.id, email: data.user.email } }
+        : { ok: false, error: error ? authServerError(error) : "unknown" };
+  }
+  if (!account.ok) return fail(account.error, account.error === "rateLimited" ? 429 : 400);
 
   try {
-    const sent = await sendSignInCode(admin, secret, { id: data.user.id, email: data.user.email }, body.lang);
+    const sent = await sendSignInCode(admin, secret, account.user, body.lang);
     if (!sent.ok) return fail("resendWait", 429, { retryAfterSeconds: sent.retryAfterSeconds });
     return Response.json({ challengeId: sent.challengeId }, { headers: NO_STORE });
   } catch (sendError) {
