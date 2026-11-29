@@ -25,8 +25,8 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       className={[
-        "inline-flex items-center rounded-full p-0.5 gap-0.5",
-        inverse ? "bg-shell border border-on-shell/20" : "bg-surface-2",
+        "inline-flex items-center rounded-md border-2 p-0.5 gap-0.5",
+        inverse ? "bg-shell border-on-shell/50" : "bg-surface border-edge",
       ].join(" ")}
     >
       {options.map((opt) => {
@@ -38,11 +38,11 @@ export function Segmented<T extends string>({
             aria-checked={checked}
             onClick={() => onChange(opt.value)}
             className={[
-              "relative px-3 py-1 rounded-full text-[14px] font-[650] leading-none transition-colors cursor-pointer select-none",
+              "relative px-3 py-1.5 rounded-sm text-[14px] font-[800] leading-none transition-colors cursor-pointer select-none",
               checked
                 ? inverse
-                  ? "bg-on-shell text-shell shadow-(--shadow-thumb)"
-                  : "bg-surface text-ink shadow-(--shadow-thumb)"
+                  ? "bg-spot text-on-spot"
+                  : "bg-ink text-surface"
                 : inverse
                   ? "text-on-shell-soft hover:text-on-shell"
                   : "text-ink-soft hover:text-ink",

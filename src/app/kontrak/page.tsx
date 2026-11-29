@@ -17,11 +17,11 @@ import type { NumberFinding } from "@/lib/legal/checks.ts";
 import { UMP_SOURCE_URL } from "@/lib/legal/wages.ts";
 import { useCheck } from "@/components/ui/useCheck.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
-import { VerdictLegend } from "@/components/landing/VerdictLegend.tsx";
+import { CaseAside } from "@/components/ui/CaseAside.tsx";
 
 const VERDICT_ORDER: Record<Verdict, number> = { red: 0, yellow: 1, green: 2 };
 
-const SURFACE = "bg-surface rounded-lg shadow-(--shadow-surface) p-6 sm:p-8";
+const SURFACE = "panel p-5 sm:p-7";
 
 export default function KontrakPage() {
   const { t, lang } = useLang();
@@ -45,13 +45,13 @@ export default function KontrakPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[76rem] px-4 sm:px-6 lg:px-8 pb-16 flex flex-col gap-12">
+    <div className="wrap flex flex-col gap-8 pb-14">
       <PageHeader title={t.kontrak.title} intro={t.kontrak.intro} />
 
       {state.status === "done" ? (
         <Result check={state.result} fileName={file?.name ?? ""} onAgain={startOver} />
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-start">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
         <form onSubmit={submit} className={`${SURFACE} flex flex-col gap-4`}>
           <p className="text-[16px] font-[600] text-ink">{t.kontrak.upload}</p>
           <FileDrop onFile={setFile} disabled={state.status === "pending"} />
@@ -77,10 +77,7 @@ export default function KontrakPage() {
             </Button>
           </div>
         </form>
-        <aside className="flex flex-col gap-3 lg:pt-2" aria-labelledby="legend-title">
-          <h2 id="legend-title" className="text-title-2 text-ink">{t.landing.legendLabel}</h2>
-          <VerdictLegend active={null} />
-        </aside>
+        <CaseAside />
         </div>
       )}
 
@@ -121,8 +118,9 @@ function Result({ check, fileName, onAgain }: { check: ContractCheck; fileName: 
         green={count("green")}
       />
 
-      <p className="text-body text-ink max-w-prose">{check.summary}</p>
+      <p className="panel px-5 py-4 text-body text-ink">{check.summary}</p>
 
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <section className={SURFACE} aria-labelledby="findings-title">
         <h2 id="findings-title" className="text-title-2 text-ink mb-6">
           {t.kontrak.findings}
@@ -132,6 +130,7 @@ function Result({ check, fileName, onAgain }: { check: ContractCheck; fileName: 
         ))}
       </section>
 
+      <div className="flex min-w-0 flex-col gap-8">
       {check.numberChecks.length > 0 && <NumberChecks findings={check.numberChecks} />}
 
       {check.negotiationMessage && (
@@ -155,6 +154,8 @@ function Result({ check, fileName, onAgain }: { check: ContractCheck; fileName: 
         <Button variant="secondary" onClick={onAgain}>
           {t.kontrak.again}
         </Button>
+      </div>
+      </div>
       </div>
     </div>
   );

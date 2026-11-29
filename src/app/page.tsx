@@ -1,118 +1,63 @@
 "use client";
 
 import Link from "next/link";
-import { useMotionValue, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
-import { useRef, useState } from "react";
+import { CaseFile } from "@/components/landing/CaseFile.tsx";
 import { CountUp } from "@/components/landing/CountUp.tsx";
-import { HeroStage } from "@/components/landing/HeroStage.tsx";
-import { SIGNAL_ORDER, litLamp } from "@/components/landing/signal.ts";
-import { TiltedCard } from "@/components/landing/TiltedCard.tsx";
 import { VerdictLegend } from "@/components/landing/VerdictLegend.tsx";
+import { LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
+import { Magnifier } from "@/components/ui/Magnifier.tsx";
 import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 
-const PILL_PRIMARY =
-  "inline-flex items-center justify-center h-11 px-[22px] text-[16px] font-[650] rounded-full bg-sign-blue text-on-sign-blue hover:ring-4 hover:ring-brand-wash active:scale-[0.98] transition-all";
-const PILL_SECONDARY =
-  "inline-flex items-center justify-center h-11 px-[22px] text-[16px] font-[650] rounded-full bg-surface text-ink border-[1.5px] border-line-strong hover:bg-surface-2 active:scale-[0.98] transition-all";
-
-const SURFACE = "bg-surface rounded-lg shadow-(--shadow-surface) p-6 sm:p-8";
+const NIGHT_PANEL = "night halftone overflow-hidden rounded-lg border-[3px] border-edge shadow-(--shadow-surface)";
 
 export default function Home() {
   const { t, lang } = useLang();
   const l = t.landing;
   const locale = lang === "id" ? "id-ID" : "en-US";
-  const hero = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: hero, offset: ["start start", "end end"] });
-  const still = useMotionValue(0);
-  const reduceMotion = useReducedMotion();
-  const [lit, setLit] = useState<0 | 1 | 2>(0);
-  useMotionValueEvent(scrollYProgress, "change", (p) => setLit(litLamp(p)));
-  const activeVerdict = reduceMotion ? null : SIGNAL_ORDER[lit];
 
   const steps = [
     [l.howStep1Title, l.howStep1Desc],
     [l.howStep2Title, l.howStep2Desc],
     [l.howStep3Title, l.howStep3Desc],
   ];
+  const tools = [
+    { href: "/kontrak", title: l.toolContractTitle, desc: l.toolContractDesc, cta: l.ctaContract },
+    { href: "/lowongan", title: l.toolAdTitle, desc: l.toolAdDesc, cta: l.ctaAd },
+    { href: "/interview", title: l.toolInterviewTitle, desc: l.toolInterviewDesc, cta: l.ctaInterview },
+  ];
 
   return (
-    <div className="mx-auto max-w-[76rem] px-4 sm:px-6 lg:px-8 py-12 flex flex-col gap-20 sm:gap-24">
-      <section ref={hero} className="relative lg:h-[200svh] lg:-mt-12">
-        <div className="lg:sticky lg:top-0 lg:h-svh grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] gap-8 lg:gap-12 content-center items-center">
-          <header className="flex flex-col gap-5 max-w-[34rem]">
-            <h1 className="text-large-title text-ink text-balance">{l.title}</h1>
-            <p className="text-body text-ink-soft">{l.subtitle}</p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link href="/kontrak" className={PILL_PRIMARY}>
+    <div className="flex flex-col gap-14 pb-14 sm:gap-16">
+      <section className="night halftone speedlines overflow-hidden border-b-[3px] border-edge [--focus-x:72%]">
+        <div className="wrap grid items-center gap-10 py-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:py-14">
+          <header className="flex flex-col items-start gap-6">
+            <h1 className="text-large-title text-balance">{l.title}</h1>
+            <p className="panel max-w-[34rem] px-5 py-4 text-body text-ink">{l.subtitle}</p>
+            <div className="flex flex-wrap gap-4">
+              <Link href="/kontrak" className={`${LINK_BUTTON} bg-spot text-on-spot`}>
                 {l.ctaContract}
               </Link>
-              <Link href="/lowongan" className={PILL_SECONDARY}>
+              <Link href="/lowongan" className={`${LINK_BUTTON} bg-surface text-ink`}>
                 {l.ctaAd}
               </Link>
             </div>
-            <div className="flex flex-col gap-4 pt-5 mt-2 border-t border-line">
-              <VerdictLegend active={activeVerdict} />
-              <p className="text-footnote text-ink-soft">{l.trustNote}</p>
+            <div className="flex items-center gap-5">
+              <Magnifier className="hidden w-28 shrink-0 -rotate-6 sm:block" />
+              <p className="max-w-[26rem] text-callout text-on-shell-soft">{l.trustNote}</p>
             </div>
           </header>
-
-          <HeroStage
-            progress={reduceMotion ? still : scrollYProgress}
-            verdict={SIGNAL_ORDER[reduceMotion ? 0 : lit]}
-            reduceMotion={!!reduceMotion}
-          />
+          <CaseFile />
         </div>
       </section>
 
-      <section className="flex flex-col gap-6" aria-labelledby="demo-title">
-        <div className="flex flex-col gap-1 max-w-prose">
-          <h2 id="demo-title" className="text-title-1 text-ink">
-            {l.demoHeading}
-          </h2>
-          <p className="text-callout text-ink-soft">{l.demoSubheading}</p>
-        </div>
-        <TiltedCard>
-          <SummaryPlate headline={l.heroPlateHeadline} documentLabel={l.heroPlateLabel} red={1} yellow={1} green={1} />
-        </TiltedCard>
-        <div className={SURFACE}>
-          <Finding
-            verdict="red"
-            code={l.demoRedCode}
-            title={l.demoRedTitle}
-            quote={l.demoRedQuote}
-            reason={l.demoRedReason}
-            legalBasis={l.demoRedBasis}
-            question={l.demoRedQuestion}
-          />
-          <Finding
-            verdict="yellow"
-            code={l.demoYellowCode}
-            title={l.demoYellowTitle}
-            quote={l.demoYellowQuote}
-            reason={l.demoYellowReason}
-            legalBasis={l.demoYellowBasis}
-            question={l.demoYellowQuestion}
-          />
-          <Finding
-            verdict="green"
-            code={l.demoGreenCode}
-            title={l.demoGreenTitle}
-            quote={l.demoGreenQuote}
-            reason={l.demoGreenReason}
-            legalBasis={l.demoGreenBasis}
-          />
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-6" aria-labelledby="how-title">
-        <h2 id="how-title" className="text-title-1 text-ink">
-          {l.howHeading}
-        </h2>
-        <ol className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {steps.map(([title, desc]) => (
-            <li key={title} className={`${SURFACE} flex flex-col gap-2`}>
+      <section className="wrap flex flex-col gap-6" aria-labelledby="how-title">
+        <h2 id="how-title" className="text-title-1 text-ink">{l.howHeading}</h2>
+        <ol className="panel grid overflow-hidden md:grid-cols-3">
+          {steps.map(([title, desc], i) => (
+            <li key={title} className="flex flex-col gap-3 border-edge p-5 not-last:border-b-[3px] sm:p-6 md:not-last:border-r-[3px] md:not-last:border-b-0">
+              <span aria-hidden="true" className="tag text-title-2 tabular-nums">{i + 1}</span>
               <h3 className="text-title-2 text-ink">{title}</h3>
               <p className="text-body text-ink-soft">{desc}</p>
             </li>
@@ -120,50 +65,68 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className={`${SURFACE} flex flex-col gap-6`} aria-labelledby="evidence-title">
-        <h2 id="evidence-title" className="text-title-1 text-ink">
-          {l.evidenceHeading}
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-          <div className="flex flex-col gap-2">
-            <span className="text-figure text-ink">
-              <CountUp to={66.3} decimals={1} suffix="%" locale={locale} />
-            </span>
-            <p className="text-callout text-ink-soft">{l.evidenceStat1Label}</p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <span className="text-figure text-ink">
-              <CountUp to={38.8} decimals={1} suffix="%" locale={locale} />
-            </span>
-            <p className="text-callout text-ink-soft">{l.evidenceStat2Label}</p>
-          </div>
+      <section className="wrap flex flex-col gap-6" aria-labelledby="tools-title">
+        <h2 id="tools-title" className="text-title-1 text-ink">{l.toolsHeading}</h2>
+        <div className="grid gap-6 lg:grid-cols-2">
+          {tools.map((tool, i) => (
+            <article
+              key={tool.href}
+              className={
+                i === 0
+                  ? `${NIGHT_PANEL} speedlines flex flex-col items-start justify-between gap-6 p-6 sm:p-8 lg:row-span-2`
+                  : "panel flex flex-col items-start justify-between gap-4 p-5 sm:p-6"
+              }
+            >
+              <div className="flex flex-col gap-3">
+                <h3 className={i === 0 ? "text-large-title" : "text-title-2 text-ink"}>{tool.title}</h3>
+                <p className={i === 0 ? "panel px-4 py-3 text-body text-ink" : "text-body text-ink-soft"}>{tool.desc}</p>
+              </div>
+              {i === 0 && <Magnifier className="w-40 self-center rotate-6" />}
+              <Link href={tool.href} className={`${LINK_BUTTON} ${i === 0 ? "bg-spot text-on-spot" : "bg-sign-blue text-on-sign-blue"}`}>
+                {tool.cta}
+              </Link>
+            </article>
+          ))}
         </div>
-        <p className="text-footnote text-ink-soft">{l.evidenceSource}</p>
       </section>
 
-      <section className="flex flex-col gap-6" aria-labelledby="tools-title">
-        <h2 id="tools-title" className="text-title-1 text-ink">
-          {l.toolsHeading}
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className={`${SURFACE} flex flex-col gap-6 justify-between`}>
-            <div className="flex flex-col gap-3">
-              <h3 className="text-title-2 text-ink">{l.toolContractTitle}</h3>
-              <p className="text-body text-ink-soft">{l.toolContractDesc}</p>
+      <section className="wrap flex flex-col gap-6" aria-labelledby="demo-title">
+        <div className="flex flex-col gap-2">
+          <h2 id="demo-title" className="text-title-1 text-ink">{l.demoHeading}</h2>
+          <p className="text-body text-ink-soft">{l.demoSubheading}</p>
+        </div>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          <div className="flex flex-col gap-6 lg:sticky lg:top-24">
+            <SummaryPlate headline={l.heroPlateHeadline} documentLabel={l.heroPlateLabel} red={1} yellow={1} green={1} />
+            <div className="panel p-5">
+              <VerdictLegend active={null} />
             </div>
-            <Link href="/kontrak" className={`${PILL_SECONDARY} self-start`}>
-              {l.ctaContract}
-            </Link>
           </div>
-          <div className={`${SURFACE} flex flex-col gap-6 justify-between`}>
-            <div className="flex flex-col gap-3">
-              <h3 className="text-title-2 text-ink">{l.toolAdTitle}</h3>
-              <p className="text-body text-ink-soft">{l.toolAdDesc}</p>
-            </div>
-            <Link href="/lowongan" className={`${PILL_SECONDARY} self-start`}>
-              {l.ctaAd}
-            </Link>
+          <div className="panel p-5 sm:p-7">
+            <Finding verdict="red" code={l.demoRedCode} title={l.demoRedTitle} quote={l.demoRedQuote} reason={l.demoRedReason} legalBasis={l.demoRedBasis} question={l.demoRedQuestion} />
+            <Finding verdict="yellow" code={l.demoYellowCode} title={l.demoYellowTitle} quote={l.demoYellowQuote} reason={l.demoYellowReason} legalBasis={l.demoYellowBasis} question={l.demoYellowQuestion} />
+            <Finding verdict="green" code={l.demoGreenCode} title={l.demoGreenTitle} quote={l.demoGreenQuote} reason={l.demoGreenReason} legalBasis={l.demoGreenBasis} />
           </div>
+        </div>
+      </section>
+
+      <section className="wrap" aria-labelledby="evidence-title">
+        <div className={`${NIGHT_PANEL} speedlines flex flex-col gap-6 p-6 sm:p-8`}>
+          <h2 id="evidence-title" className="text-title-1">{l.evidenceHeading}</h2>
+          <div className="grid gap-6 sm:grid-cols-2">
+            {[
+              [66.3, l.evidenceStat1Label] as const,
+              [38.8, l.evidenceStat2Label] as const,
+            ].map(([value, label]) => (
+              <div key={label} className="bubble flex flex-col gap-2 p-5">
+                <span className="text-large-title tabular-nums">
+                  <CountUp to={value} decimals={1} suffix="%" locale={locale} />
+                </span>
+                <p className="text-body">{label}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-footnote text-on-shell-soft">{l.evidenceSource}</p>
         </div>
       </section>
     </div>

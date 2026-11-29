@@ -12,19 +12,24 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   pending?: boolean;
 };
 
+export const RAISED =
+  "border-[3px] border-edge shadow-[4px_4px_0_var(--drop)] hover:-translate-0.5 hover:shadow-[6px_6px_0_var(--drop)] active:translate-1 active:shadow-none";
+
+export const LINK_BUTTON = `inline-flex min-h-12 items-center justify-center rounded-md px-6 py-2 text-[16px] font-[800] transition-all ${RAISED}`;
+
 const variantClass: Record<Variant, string> = {
   primary:
-    "bg-sign-blue text-on-sign-blue hover:ring-4 hover:ring-brand-wash active:scale-[0.98]",
+    `bg-sign-blue text-on-sign-blue ${RAISED}`,
   secondary:
-    "bg-surface text-ink border border-[1.5px] border-line-strong hover:bg-surface-2 active:scale-[0.98]",
+    `bg-surface text-ink ${RAISED}`,
   quiet: "text-sign-blue hover:bg-brand-wash active:scale-[0.98]",
   inverse:
-    "bg-on-shell text-shell hover:bg-on-shell/90 active:scale-[0.98]",
+    `bg-spot text-on-spot ${RAISED}`,
 };
 
 const sizeClass: Record<Size, string> = {
-  default: "h-11 px-[22px] text-[16px] font-[650]",
-  small: "h-9 px-4 text-[14px] font-[650]",
+  default: "h-12 px-6 text-[16px] font-[800]",
+  small: "h-9 px-4 text-[14px] font-[800]",
 };
 
 export function Button({
@@ -45,7 +50,7 @@ export function Button({
       disabled={isDisabled}
       aria-busy={pending || undefined}
       className={[
-        "inline-flex items-center justify-center gap-2 rounded-full leading-none whitespace-nowrap transition-all cursor-pointer select-none",
+        "inline-flex items-center justify-center gap-2 rounded-md leading-none whitespace-nowrap transition-all cursor-pointer select-none",
         "focus-visible:outline-3 focus-visible:outline-sign-blue focus-visible:outline-offset-2",
         "disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none",
         variantClass[variant],

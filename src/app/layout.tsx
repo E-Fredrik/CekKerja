@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Overpass } from "next/font/google";
+import { Dela_Gothic_One, Overpass } from "next/font/google";
 import "./globals.css";
 import { SessionProvider } from "@/components/auth/session.tsx";
 import { LangProvider } from "@/components/ui/lang.tsx";
@@ -13,6 +13,12 @@ const overpass = Overpass({
   style: ["normal", "italic"],
 });
 
+const dela = Dela_Gothic_One({
+  variable: "--font-title",
+  subsets: ["latin"],
+  weight: "400",
+});
+
 export const metadata: Metadata = {
   title: "Cek Kerja",
   description:
@@ -21,7 +27,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${overpass.variable} h-full antialiased`}>
+    <html lang="id" className={`${overpass.variable} ${dela.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-ground text-ink">
         <LangProvider>
           <SessionProvider>

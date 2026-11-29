@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AdCheck, CheckedFlag } from "@/app/api/check-ad/analyze-ad.ts";
 import type { Verdict } from "@/lib/ai/schemas.ts";
 import { Button } from "@/components/ui/Button.tsx";
+import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
@@ -12,16 +13,18 @@ import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
 import { CvMatchSection } from "./cv-match.tsx";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
+import { CaseAside } from "@/components/ui/CaseAside.tsx";
 
 const VERDICT_ORDER: Record<Verdict, number> = { red: 0, yellow: 1, green: 2 };
 
-const SURFACE = "bg-surface rounded-lg shadow-(--shadow-surface) p-6 sm:p-8";
+const SURFACE = "panel p-5 sm:p-7";
 
 export default function LowonganPage() {
   const { t, lang } = useLang();
   const { state, run, reset } = useCheck<AdCheck>("/api/check-ad");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
+  const [portfolio, setPortfolio] = useState<File | null>(null);
   const pending = state.status === "pending";
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -33,18 +36,20 @@ export default function LowonganPage() {
   function startOver() {
     setText("");
     setUrl("");
+    setPortfolio(null);
     reset();
     titleRef.current?.focus();
   }
 
   return (
-    <div className="mx-auto max-w-[76rem] px-4 sm:px-6 lg:px-8 pb-16 flex flex-col gap-12">
+    <div className="wrap flex flex-col gap-8 pb-14">
       <PageHeader title={t.lowongan.title} intro={t.lowongan.intro} titleRef={titleRef} />
 
       {state.status === "done" ? (
-        <Result check={state.result} onAgain={startOver} />
+        <Result check={state.result} portfolioFile={portfolio} onAgain={startOver} />
       ) : (
-        <form onSubmit={submit} className={`${SURFACE} flex flex-col gap-5 max-w-2xl`}>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+        <form onSubmit={submit} className={`${SURFACE} flex flex-col gap-5`}>
           <Field
             as="textarea"
             label={t.lowongan.textLabel}
@@ -64,6 +69,11 @@ export default function LowonganPage() {
             onChange={(e) => setUrl(e.target.value)}
             disabled={pending}
           />
+          <fieldset className="flex flex-col gap-2" disabled={pending}>
+            <legend className="pb-1 text-[16px] font-[600] text-ink">{t.lowongan.portfolioLabel}</legend>
+            <p className="text-callout text-ink-soft">{t.lowongan.portfolioHint}</p>
+            <FileDrop onFile={setPortfolio} disabled={pending} />
+          </fieldset>
           {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
           <div>
             <Button type="submit" disabled={!text.trim() && !url.trim()} pending={pending}>
@@ -71,12 +81,14 @@ export default function LowonganPage() {
             </Button>
           </div>
         </form>
+        <CaseAside />
+        </div>
       )}
     </div>
   );
 }
 
-function Result({ check, onAgain }: { check: AdCheck; onAgain: () => void }) {
+function Result({ check, portfolioFile, onAgain }: { check: AdCheck; portfolioFile: File | null; onAgain: () => void }) {
   const { t } = useLang();
   const [copied, setCopied] = useState<boolean | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -113,7 +125,9 @@ function Result({ check, onAgain }: { check: AdCheck; onAgain: () => void }) {
         green={count("green")}
       />
 
-      <p className="text-body text-ink max-w-prose">{check.summary}</p>
+      <p className="panel px-5 py-4 text-body text-ink">{check.summary}</p>
+
+      <div className={`grid items-start gap-8 ${flags.length > 0 ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : ""}`}>
 
       {flags.length > 0 && (
         <section className={SURFACE} aria-labelledby="flags-title">
@@ -126,6 +140,8 @@ function Result({ check, onAgain }: { check: AdCheck; onAgain: () => void }) {
         </section>
       )}
 
+      <div className="flex min-w-0 flex-col gap-8">
+      <CvMatchSection adText={check.adText} portfolioFile={portfolioFile} />
       {check.inclusiveRewrite && (
         <section className={`${SURFACE} flex flex-col gap-3`} aria-labelledby="rewrite-title">
           <h2 id="rewrite-title" className="text-title-2 text-ink">
@@ -136,7 +152,8 @@ function Result({ check, onAgain }: { check: AdCheck; onAgain: () => void }) {
         </section>
       )}
 
-      <CvMatchSection adText={check.adText} />
+      </div>
+      </div>
 
       <div className="flex flex-wrap gap-3">
         {check.inclusiveRewrite && (

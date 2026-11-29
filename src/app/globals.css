@@ -6,6 +6,7 @@
    bg-warn-wash, border-line-strong, rounded-sm/md/lg/full, text-body, text-title-1, ... */
 @theme inline {
   --font-sans: var(--font-ui);
+  --font-display: var(--font-title), var(--font-ui);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-ground: var(--ground);
@@ -34,9 +35,10 @@
   --color-go-wash: var(--go-wash);
   --color-on-go: var(--on-go);
   --color-housing: var(--housing);
-  --color-gantry: var(--gantry);
-  --color-on-gantry: var(--on-gantry);
-  --color-on-gantry-soft: var(--on-gantry-soft);
+  --color-edge: var(--edge);
+  --color-drop: var(--drop);
+  --color-spot: var(--spot);
+  --color-on-spot: var(--on-spot);
 
   --text-large-title: var(--size-large-title);
   --text-large-title--line-height: var(--leading-large-title);
@@ -97,6 +99,129 @@ html {
   outline-offset: 2px;
 }
 
+@layer base {
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+.text-large-title,
+.text-title-1,
+.text-figure {
+  font-family: var(--font-title), var(--font-ui), system-ui, sans-serif;
+}
+
+.text-figure {
+  font-weight: 400;
+}
+
+@layer components {
+  .panel {
+    background-color: var(--surface);
+    border: 3px solid var(--edge);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-surface);
+  }
+
+  .night {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--shell);
+    color: var(--on-shell);
+  }
+
+  .night :focus-visible {
+    outline-color: var(--spot);
+  }
+
+  .night .panel :focus-visible {
+    outline-color: var(--sign-blue);
+  }
+
+  .halftone::before,
+  .speedlines::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .halftone::before {
+    background-image: radial-gradient(color-mix(in srgb, currentColor 30%, transparent) 1.3px, transparent 1.8px);
+    background-size: 11px 11px;
+    mask-image: linear-gradient(115deg, transparent 35%, black);
+  }
+
+  .speedlines::after {
+    background-image: repeating-conic-gradient(
+      from 0deg at var(--focus-x, 76%) var(--focus-y, 46%),
+      color-mix(in srgb, var(--on-shell) 17%, transparent) 0deg 0.5deg,
+      transparent 0.5deg 3.7deg
+    );
+    mask-image: radial-gradient(circle at var(--focus-x, 76%) var(--focus-y, 46%), transparent 24%, black 62%);
+  }
+
+  .bleed {
+    margin-inline: calc(50% - 50vw);
+    border-bottom: 3px solid var(--edge);
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+  }
+
+  .tag {
+    display: inline-block;
+    width: fit-content;
+    background: var(--spot);
+    color: var(--on-spot);
+    border: 2px solid var(--on-spot);
+    padding: 2px var(--space-3);
+    font-size: var(--size-callout);
+    font-weight: 800;
+    rotate: -2deg;
+  }
+
+  .bubble {
+    position: relative;
+    border: 3px solid var(--edge);
+    border-radius: 22px;
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .bubble::before {
+    content: "";
+    position: absolute;
+    top: -14px;
+    left: 44px;
+    width: 22px;
+    height: 22px;
+    background: var(--surface);
+    border-top: 3px solid var(--edge);
+    border-left: 3px solid var(--edge);
+    transform: rotate(45deg) skew(8deg, 8deg);
+  }
+}
+
+@media (min-width: 640px) {
+  .wrap {
+    padding-inline: var(--space-5);
+  }
+}
+
+@media (min-width: 1024px) {
+  .wrap {
+    padding-inline: var(--space-6);
+  }
+}
+
 @keyframes plateWipe {
   from {
     opacity: 0;
@@ -108,61 +233,12 @@ html {
   }
 }
 
-.gantry {
-  position: relative;
-  margin-inline: calc(50% - 50vw);
-  padding-block: var(--space-6) calc(var(--space-8) + var(--space-3));
-  background: linear-gradient(180deg, var(--gantry) 0%, var(--gantry) 62%, var(--gantry-deep) 100%);
-  color: var(--on-gantry);
-}
-
-.gantry::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: var(--space-4);
-  height: 5px;
-  background: repeating-linear-gradient(90deg, var(--lane) 0 56px, transparent 56px 104px);
-}
-
-.gantry-sign {
-  position: relative;
-  overflow: hidden;
-  border: 2px solid var(--gantry-rule);
-  border-radius: var(--radius-md);
-  padding: var(--space-5) var(--space-5) var(--space-6);
-}
-
-.gantry-sign::before {
-  content: "";
-  position: absolute;
-  inset: -40% auto -40% -30%;
-  width: 28%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.16), transparent);
-  transform: translateX(-120%) skewX(-12deg);
-  animation: signCatch 1600ms var(--ease-out) 200ms both;
-  pointer-events: none;
-}
-
-.gantry :focus-visible {
-  outline-color: var(--on-gantry);
-}
-
-@keyframes signCatch {
+@keyframes popIn {
+  from {
+    transform: scale(0.94) translateY(8px);
+  }
   to {
-    transform: translateX(520%) skewX(-12deg);
-  }
-}
-
-@media (min-width: 640px) {
-  .gantry-sign {
-    padding: var(--space-6) var(--space-8) var(--space-8);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gantry-sign::before {
-    animation: none;
-    display: none;
+    opacity: 1;
+    transform: none;
   }
 }
