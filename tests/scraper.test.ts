@@ -781,3 +781,53 @@ test("prepareInterview skips a portfolio link that is blocked or unreadable and 
   const slow = await prepareInterview(parseInterviewRequest({ role: "Admin", portfolioUrl: "https://slow.example.com/" }), { collect: NO_SOURCES, generate, fetch: failing });
   assert.deepEqual(slow.unreadSources, [{ url: "https://slow.example.com/", reason: "The page took too long to answer" }]);
 });
+
+const NO_PAY = { monthlyWage: null, wageQuote: null, province: null };
+
+const adAnswer = (pay: { monthlyWage: number | null; wageQuote: string | null; province: string | null }) =>
+  (async () => ({ summary: "s", role: "r", company: "c", flags: [], inclusiveRewrite: "", ...pay })) as unknown as typeof generateJson;
+
+const checkPay = (quote: string, monthly: number, province: string | null) =>
+  analyzeAd(
+    { text: `Dicari staf admin di kantor kami. ${quote}. Kirim lamaran.`, lang: "en", mode: "fast" },
+    { generate: adAnswer({ monthlyWage: monthly, wageQuote: quote, province }) },
+  );
+
+test("analyzeAd lets code flag advertised pay below the minimum wage", async () => {
+  const low = await checkPay("Gaji Rp500.000 per bulan", 500_000, "Jawa Timur");
+  assert.equal(low.flags.length, 1);
+  assert.equal(low.flags[0].ruleId, "minimum-wage");
+  assert.equal(low.flags[0].verdict, "red");
+  assert.equal(low.flags[0].quote, "Gaji Rp500.000 per bulan");
+  assert.match(low.flags[0].explanation, /500\.000.*UMP Jawa Timur 2026.*2\.446\.880/);
+  assert.ok(!("monthlyWage" in low) && !("wageQuote" in low) && !("province" in low));
+});
+
+test("analyzeAd compares an unknown province with the lowest minimum wage only", async () => {
+  assert.equal((await checkPay("Gaji Rp500.000 per bulan", 500_000, null)).flags.length, 1);
+  assert.equal((await checkPay("Gaji Rp500.000 per bulan", 500_000, "Sumatera Barat")).flags.length, 1);
+  assert.equal((await checkPay("Gaji Rp3.000.000 per bulan", 3_000_000, null)).flags.length, 0);
+});
+
+test("analyzeAd ignores pay that is enough, ungrounded, without a figure, implausible or absent", async () => {
+  assert.equal((await checkPay("Gaji Rp9.000.000 per bulan", 9_000_000, "DKI Jakarta")).flags.length, 0);
+  assert.equal((await checkPay("Gaji kompetitif", 500_000, null)).flags.length, 0);
+  assert.equal((await checkPay("Gaji 4,5 juta", 4.5, null)).flags.length, 0);
+  const invented = await analyzeAd(
+    { text: "Dicari staf admin di kantor kami. Kirim lamaran.", lang: "id", mode: "fast" },
+    { generate: adAnswer({ monthlyWage: 500_000, wageQuote: "Gaji Rp1.000", province: null }) },
+  );
+  assert.equal(invented.flags.length, 0);
+  const none = await analyzeAd({ text: "Dicari staf admin di kantor kami.", lang: "id", mode: "fast" }, { generate: adAnswer(NO_PAY) });
+  assert.equal(none.flags.length, 0);
+});
+
+test("a deeply nested page is cut off quickly instead of stalling the server", () => {
+  for (const [open, filler] of [["<div>", "<div>"], ["<div>", "</p>"], ["<div>", "</span>"], ["<b>", "</i>"]]) {
+    const html = '<a href="/about">About</a>' + open.repeat(60_000) + filler.repeat(300_000);
+    const started = Date.now();
+    assert.deepEqual(companyLinks({ url: "https://a.example/", html, text: "", contentType: "text/html" }), ["https://a.example/about"]);
+    htmlToText(html);
+    assert.ok(Date.now() - started < 8_000, `${filler} took ${Date.now() - started} ms`);
+  }
+});

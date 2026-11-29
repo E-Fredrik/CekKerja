@@ -1,7 +1,7 @@
 import type { Dict } from "../i18n.ts";
 import type { NumberFinding } from "./checks.ts";
 
-const rupiah = (n: number) => n.toLocaleString("id-ID");
+export const rupiah = (n: number) => n.toLocaleString("id-ID");
 
 export function numberLine(f: NumberFinding, k: Dict["kontrak"]): string {
   const money = f.ruleId === "minimum-wage";

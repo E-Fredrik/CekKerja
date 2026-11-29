@@ -1,7 +1,9 @@
 import { load } from "cheerio";
 
-const REMOVED =
-  "head, script, style, noscript, template, svg, canvas, iframe, object, embed, nav, footer, button, select, textarea, [hidden], [aria-hidden='true']";
+const REMOVED = new Set([
+  "head", "script", "style", "noscript", "template", "svg", "canvas", "iframe", "object", "embed", "nav", "footer",
+  "button", "select", "textarea",
+]);
 
 const BLOCKS = new Set([
   "address", "article", "aside", "blockquote", "dd", "details", "div", "dl", "dt", "fieldset", "figcaption",
@@ -9,7 +11,23 @@ const BLOCKS = new Set([
   "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul",
 ]);
 
-type DomNode = { type: string; name?: string; data?: string; children?: DomNode[] };
+export const MAX_PAGE_TAGS = 60_000;
+
+export function loadPage(html: string) {
+  let end = html.length;
+  let tags = 0;
+  for (const { index } of html.matchAll(/<\/?[a-z]/gi)) {
+    if (++tags <= MAX_PAGE_TAGS) continue;
+    end = index;
+    break;
+  }
+  return load(html.slice(0, end), { xml: { xmlMode: false, decodeEntities: true } });
+}
+
+type DomNode = { type: string; name?: string; data?: string; attribs?: Record<string, string>; children?: DomNode[] };
+
+const isRemoved = ({ name, attribs }: DomNode) =>
+  (name !== undefined && REMOVED.has(name)) || attribs?.hidden !== undefined || attribs?.["aria-hidden"] === "true";
 const LINE_BREAK = "\n";
 
 export function cleanLines(text: string): string[] {
@@ -25,8 +43,7 @@ export function cleanLines(text: string): string[] {
 }
 
 export function htmlToText(html: string): string {
-  const $ = load(html, { xml: { xmlMode: false, decodeEntities: true } });
-  $(REMOVED).remove();
+  const $ = loadPage(html);
   const parts: string[] = [];
   const stack: (DomNode | typeof LINE_BREAK)[] = [$.root()[0] as unknown as DomNode];
   for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
@@ -34,6 +51,7 @@ export function htmlToText(html: string): string {
       parts.push(LINE_BREAK);
       continue;
     }
+    if (isRemoved(item)) continue;
     if (item.type === "text") {
       parts.push(item.data ?? "");
       continue;

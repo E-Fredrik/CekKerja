@@ -1,7 +1,6 @@
-import { load } from "cheerio";
 import { z } from "zod";
 import { generateJson } from "../ai/gemini.ts";
-import { extractQuestions } from "./extract.ts";
+import { extractQuestions, loadPage } from "./extract.ts";
 import { type FetchedPage } from "./fetch-page.ts";
 import { readPage } from "./scrapling.ts";
 import { isBlockedSite, isLinkedInHost, isLinkedInJobUrl } from "./site-rules.ts";
@@ -9,6 +8,7 @@ import { isBlockedSite, isLinkedInHost, isLinkedInJobUrl } from "./site-rules.ts
 export const MAX_JOB_CHARS = 20_000;
 export const MAX_COMPANY_CHARS = 8_000;
 export const MAX_COMPANY_LINKS = 3;
+const MAX_ANCHORS_READ = 300;
 export const MAX_PUBLIC_PAGES = 5;
 export const MAX_QUESTIONS_PER_PAGE = 15;
 
@@ -45,8 +45,8 @@ const bareHost = (url: URL) => url.hostname.toLowerCase().replace(/^www\./, "");
 export function companyLinks(page: FetchedPage, max = MAX_COMPANY_LINKS): string[] {
   const base = new URL(page.url);
   const links = new Set<string>();
-  const $ = load(page.html);
-  $("a[href]").each((_, a) => {
+  const $ = loadPage(page.html);
+  $("a[href]").slice(0, MAX_ANCHORS_READ).each((_, a) => {
     if (links.size >= max) return false;
     try {
       const url = new URL($(a).attr("href") ?? "", base);

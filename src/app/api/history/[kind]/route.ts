@@ -44,7 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ kin
       return Response.json({ code: allowed.reason }, { status: 403, headers });
     }
 
-    const response = await handlers[kind.data](request);
+    const response = await handlers[kind.data](request, plan.isPremium);
     if (!response.ok) return response;
 
     const result = await response.json();
