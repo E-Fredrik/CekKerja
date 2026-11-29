@@ -31,7 +31,7 @@ export type AuthErrors = Partial<Record<keyof AuthInput, AuthErrorCode>>;
 
 export const MIN_PASSWORD_LENGTH = 8;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function normalizeCode(input: string): string | null {
   const digits = input.replace(/[\s-]/g, "");

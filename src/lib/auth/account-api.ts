@@ -22,6 +22,12 @@ export const VerifyRequest = z.object({ challengeId: z.uuid(), code: z.string().
 
 export const ResendRequest = z.object({ challengeId: z.uuid(), lang });
 
+export const EmailCheckRequest = z.object({ email });
+
+export const ResetRequest = z.object({ email, lang });
+
+export const ResetConfirm = z.object({ challengeId: z.uuid(), code: z.string().max(20), newPassword: z.string().min(1).max(200) });
+
 export const NO_STORE = { "cache-control": "private, no-store, max-age=0" };
 
 export const fail = (error: string, status: number, extra: Record<string, unknown> = {}) =>

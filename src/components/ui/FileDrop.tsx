@@ -73,7 +73,7 @@ export function FileDrop({ onFile, disabled = false }: FileDropProps) {
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div data-plain-cursor className="flex flex-col gap-1.5">
       {selected ? (
         <div
           onDragOver={onDragOver}

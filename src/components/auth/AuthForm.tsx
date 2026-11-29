@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEmailCheck } from "@/components/auth/useEmailCheck.ts";
 import { PasswordStrength } from "@/components/auth/PasswordStrength.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";
@@ -78,6 +79,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const current = steps[step];
   const last = step === steps.length - 1;
   const shows = (key: keyof AuthInput) => current.fields.includes(key);
+  const checksEmail = signup && current.name === "email";
+  const { status: emailStatus, confirm: confirmEmail } = useEmailCheck(input.email, checksEmail);
 
   const errors: AuthErrors = tried ? validateStep(mode, step, input) : {};
   const message = (key: keyof AuthInput) => (errors[key] ? a.errors[errors[key]] : undefined);
@@ -157,13 +160,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     focusFirst("[data-step] input:not([hidden])");
   }
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (pending) return;
     setTried(true);
     if (Object.keys(validateStep(mode, step, input)).length > 0) {
       focusFirst("input[aria-invalid='true'], [aria-invalid='true'] input");
       return;
+    }
+    if (checksEmail) {
+      setPending(true);
+      const found = await confirmEmail();
+      setPending(false);
+      if (found === "taken") {
+        focusFirst("input[name=email]");
+        return;
+      }
     }
     if (last) void verifyCode();
     else if (step === codeStep - 1) void requestCode();
@@ -228,8 +240,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             autoComplete="email"
             value={input.email}
             onChange={(e) => update("email", e.target.value)}
-            error={message("email")}
+            error={message("email") ?? (checksEmail && emailStatus === "taken" ? a.serverErrors.emailTaken : undefined)}
           />
+        )}
+
+        {checksEmail && !message("email") && (
+          <p role="status" className="text-callout text-ink-soft">
+            {emailStatus === "checking" && a.emailChecking}
+            {emailStatus === "free" && a.emailFree}
+            {emailStatus === "taken" && (
+              <>
+                <Link href="/masuk" className="font-[650] text-sign-blue underline underline-offset-4">{a.login}</Link>
+                {" · "}
+                <Link href="/lupa-sandi" className="font-[650] text-sign-blue underline underline-offset-4">{a.forgot}</Link>
+              </>
+            )}
+          </p>
         )}
 
         {shows("password") && (
@@ -245,6 +271,11 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               error={message("password")}
             />
             {signup && <PasswordStrength password={input.password} />}
+            {!signup && (
+              <Link href="/lupa-sandi" className="self-start text-callout font-[650] text-sign-blue underline underline-offset-4 hover:no-underline">
+                {a.forgot}
+              </Link>
+            )}
           </div>
         )}
 
@@ -389,7 +420,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             {a.back}
           </Button>
         )}
-        <Button type="submit" pending={pending} disabled={shows("consent") && !input.consent}>
+        <Button type="submit" pending={pending} disabled={(shows("consent") && !input.consent) || (checksEmail && emailStatus === "taken")}>
           {last ? a.verify : signup && step === codeStep - 1 ? a.createAccount : a.next}
         </Button>
       </div>
