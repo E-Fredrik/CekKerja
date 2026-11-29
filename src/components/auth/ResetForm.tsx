@@ -7,9 +7,10 @@ import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { plural } from "@/lib/i18n.ts";
 import { newPasswordError } from "@/lib/auth/password-change.ts";
 import { apiAuthError } from "@/lib/auth/session-user.ts";
-import { EMAIL_PATTERN, normalizeCode } from "@/lib/auth/validate.ts";
+import { EMAIL_PATTERN, normalizeCode, waitDuration } from "@/lib/auth/validate.ts";
 
 const RESEND_SECONDS = 60;
 const EMPTY = { email: "", code: "", password: "", repeat: "" };
@@ -111,14 +112,14 @@ export function ResetForm() {
               </div>
               <Field label={t.profile.password.repeat} type="password" autoComplete="new-password" value={input.repeat} onChange={set("repeat")} error={errors.repeat} />
               <Button type="button" variant="quiet" size="small" className="-ml-3 self-start" disabled={wait > 0 || pending} onClick={() => void sendCode()}>
-                {wait > 0 ? a.resendIn.replace("{s}", String(wait)) : a.resend}
+                {wait > 0 ? a.resendIn.replace("{s}", waitDuration(wait, a.waitUnits)) : a.resend}
               </Button>
             </>
           )}
 
           {failure && (
             <Notice variant={failure.code === "rateLimited" || failure.code === "resendWait" ? "limit" : "error"}>
-              {a.serverErrors[failure.code].replace("{n}", String(failure.attemptsLeft)).replace("{s}", String(failure.seconds || RESEND_SECONDS))}
+              {plural(a.serverErrors[failure.code], failure.attemptsLeft).replace("{n}", String(failure.attemptsLeft)).replace("{s}", waitDuration(failure.seconds || RESEND_SECONDS, a.waitUnits))}
             </Notice>
           )}
 

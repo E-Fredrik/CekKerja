@@ -100,6 +100,19 @@ export function matchPrompt(lang: Lang) {
 
 const squash = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
+export const MIN_EVIDENCE_CHARS = 2;
+
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export function isEvidenceIn(lines: string[], evidence: string): boolean {
+  const quote = squash(evidence);
+  if (!/[\p{L}\p{N}]/u.test(quote)) return false;
+  if (lines.some((line) => line === quote)) return true;
+  if (quote.length < MIN_EVIDENCE_CHARS) return false;
+  const whole = new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegExp(quote)}($|[^\\p{L}\\p{N}])`, "u");
+  return lines.some((line) => whole.test(line));
+}
+
 const cvLines = (cv: CvProfile) => [
   cv.name,
   cv.headline,
@@ -116,7 +129,7 @@ export function keepGroundedRequirements(result: MatchResult, adText: string, cv
     .filter((r) => r.requirement.trim() && ad.includes(squash(r.requirement)))
     .slice(0, MAX_REQUIREMENTS)
     .map((r) => {
-      const grounded = r.evidence.trim() !== "" && cvText.some((line) => line.includes(squash(r.evidence)));
+      const grounded = isEvidenceIn(cvText, r.evidence);
       if (r.status === "missing") return { ...r, evidence: "" };
       return grounded ? r : { ...r, status: "missing" as const, evidence: "" };
     });
@@ -153,7 +166,7 @@ export async function matchCv(req: MatchInput, deps: Deps = {}): Promise<CvMatch
       : [],
   ]);
   const portfolio = [...fileLines, ...pages.flatMap((text) => text.split("\n"))].filter((line) => line.trim());
-  if (!req.cv && portfolio.length === 0) throw new BadRequest(strings[req.lang].match.errors.nothingRead);
+  if (!req.cv && portfolio.length === 0) throw new BadRequest(strings[req.lang].match.errors.nothingRead, "nothingRead");
   const tag = (name: string, value: string) => `<${name}>\n${value || "(none)"}\n</${name}>`;
   const text = [
     tag("job_ad", req.adText),

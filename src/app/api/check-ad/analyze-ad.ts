@@ -56,12 +56,12 @@ export async function readAd(req: AdRequest, fetch: NonNullable<Deps["fetch"]> =
       text = page.text;
       sourceUrl = page.url;
     } catch (e) {
-      if (e instanceof ScrapeError) throw new BadRequest(`${adErrors(req.lang).readLink} ${adErrors(req.lang).scrape[e.code]}`);
+      if (e instanceof ScrapeError) throw new BadRequest(`${adErrors(req.lang).readLink} ${adErrors(req.lang).scrape[e.code]}`, `link_${e.code}`);
       throw e;
     }
   }
   text = text.trim().slice(0, MAX_AD_CHARS);
-  if (text.length < MIN_AD_CHARS) throw new BadRequest(adErrors(req.lang).tooShort);
+  if (text.length < MIN_AD_CHARS) throw new BadRequest(adErrors(req.lang).tooShort, "adTooShort");
   return { text, sourceUrl };
 }
 
@@ -78,7 +78,9 @@ export function systemPrompt(lang: Lang) {
     "Never invent laws, articles or numbers. Do not judge wages and do not say whether pay is below the minimum wage, in flags, summary or inclusiveRewrite; plain code does that.",
     "Results are possible violations for learning, not legal advice.",
     "Report the pay as facts: monthlyWage is the lowest monthly amount in rupiah the ad states for an employee job, wageQuote is the exact words that state it, and province is the province of the work location, worked out from a city the ad names, and null when the ad names no place or the job is remote. Use null for monthlyWage and wageQuote when the pay is an internship allowance, is daily, hourly, weekly, per project or commission only, or when no amount is stated.",
-    `Write summary, explanation, questionToAsk and inclusiveRewrite in ${language}. The inclusive rewrite keeps the job duties and removes or neutralises the flagged criteria.`,
+    `Write summary, explanation, questionToAsk and inclusiveRewrite in ${language}.`,
+    "inclusiveRewrite is the same ad without exclusionary criteria. Use only facts the ad states: never add duties, skills, benefits or requirements it does not state, even when they are typical for the job.",
+    "In inclusiveRewrite remove every requirement about gender, age, marital status, religion, ethnicity, appearance, height, weight, health or disability, such as 'sehat jasmani dan rohani' or 'tidak berkacamata', whether or not you flagged it. Keep skill, education, experience and language requirements as written.",
     "",
     "Rules:",
     rules,

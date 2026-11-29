@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readCappedText } from "../http.ts";
 import { USER_STATUSES } from "./validate.ts";
 
 export const MAX_ACCOUNT_REQUEST_BYTES = 8 * 1024;
@@ -38,10 +39,9 @@ export function clientKey(req: Request): string {
 }
 
 export async function readJson(req: Request): Promise<unknown | null> {
-  if (Number(req.headers.get("content-length") ?? 0) > MAX_ACCOUNT_REQUEST_BYTES) return null;
   try {
-    const raw = await req.text();
-    return raw.length > MAX_ACCOUNT_REQUEST_BYTES ? null : JSON.parse(raw);
+    const raw = await readCappedText(req, MAX_ACCOUNT_REQUEST_BYTES);
+    return raw === null ? null : JSON.parse(raw);
   } catch {
     return null;
   }

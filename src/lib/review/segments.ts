@@ -57,3 +57,30 @@ export function segmentPages(pages: TextItem[][]): Segment[] {
   });
   return segments;
 }
+
+const ENDS_SENTENCE = /[.;:!?)]$/;
+const MIN_CARRIED_CHARS = 40;
+
+const PAGE_NUMBER = /^[-–—\s]*((halaman|hal\.?|page)\s*)?\d{1,3}(\s*(dari|of|\/)\s*\d{1,3})?[-–—\s]*$/i;
+const MAX_MARGIN_CHARS = 80;
+
+function marginSegments(segments: Segment[]): Set<number> {
+  const shape = (s: Segment) => s.text.toLowerCase().replace(/\d+/g, "#");
+  const short = segments.filter((s) => s.text.length <= MAX_MARGIN_CHARS);
+  const pagesOf = new Map<string, Set<number>>();
+  for (const s of short) pagesOf.set(shape(s), (pagesOf.get(shape(s)) ?? new Set()).add(s.page));
+  return new Set(short.filter((s) => PAGE_NUMBER.test(s.text) || (pagesOf.get(shape(s))?.size ?? 0) > 1).map((s) => s.id));
+}
+
+export function pageContinuations(segments: Segment[]): Map<number, number> {
+  const headOf = new Map<number, number>();
+  const margins = marginSegments(segments);
+  const body = segments.filter((s) => !margins.has(s.id));
+  body.forEach((segment, i) => {
+    const previous = body[i - 1];
+    if (!previous || segment.page !== previous.page + 1) return;
+    const carried = previous.text.length >= MIN_CARRIED_CHARS && !ENDS_SENTENCE.test(previous.text);
+    if (carried && /^\p{Ll}/u.test(segment.text) && !STARTS_BLOCK.test(segment.text)) headOf.set(segment.id, headOf.get(previous.id) ?? previous.id);
+  });
+  return headOf;
+}

@@ -10,6 +10,7 @@ import { numberLine } from "@/lib/legal/number-line.ts";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { plural } from "@/lib/i18n.ts";
 import type { Box } from "@/lib/review/segments.ts";
 
 const MARK: Record<Verdict, string> = { red: "bg-stop/25 border-stop", yellow: "bg-warn/35 border-warn-text", green: "bg-go/20 border-go" };
@@ -78,10 +79,16 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
   const [active, setActive] = useState<number | null>(null);
   const unchecked = reviewed.segments.filter((s) => !s.checked).length;
   const textless = reviewed.pages.map((_, i) => i).filter((i) => !reviewed.segments.some((s) => s.page === i));
-  const coverage = d.coverage
+  const readPages = reviewed.pages.length - textless.length;
+  const coverage = plural(d.coverage, readPages)
     .replace("{checked}", String(reviewed.segments.length - unchecked))
     .replace("{total}", String(reviewed.segments.length))
-    .replace("{pages}", String(reviewed.pages.length - textless.length));
+    .replace("{pages}", String(readPages));
+  const codes: string[] = [];
+  clauses
+    .map((_, i) => i)
+    .sort((a, b) => VERDICT_ORDER[clauses[a].verdict] - VERDICT_ORDER[clauses[b].verdict] || a - b)
+    .forEach((clause, rank) => (codes[clause] = codeOf(rank)));
 
   function select(clause: number, target: "note" | "mark") {
     setActive(clause);
@@ -98,8 +105,8 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
         <p className="text-body text-ink">{coverage}</p>
         <p className="text-callout text-ink-soft">{d.legendNone}</p>
       </div>
-      {unchecked > 0 && <Notice variant="limit">{d.unchecked.replace("{count}", String(unchecked))}</Notice>}
-      {textless.length > 0 && <Notice variant="limit">{d.textless.replace("{pages}", textless.map((i) => i + 1).join(", "))}</Notice>}
+      {unchecked > 0 && <Notice variant="limit">{plural(d.unchecked, unchecked).replace("{count}", String(unchecked))}</Notice>}
+      {textless.length > 0 && <Notice variant="limit">{plural(d.textless, textless.length).replace("{pages}", textless.map((i) => i + 1).join(", "))}</Notice>}
       {failed && <Notice variant="error">{d.renderFailed}</Notice>}
 
       {reviewed.pages.map((size, page) => {
@@ -109,12 +116,12 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
           const index = segment.clause !== null && segment.clause < clauses.length ? segment.clause : null;
           return [{ boxes: segment.boxes, index, verdict: index === null ? ("green" as const) : clauses[index].verdict }];
         });
-        const noted = marked.flatMap((m) => (m.index === null ? [] : [m.index]));
+        const noted = [...new Set(marked.flatMap((m) => (m.index === null ? [] : [m.index])))];
         const concerns = noted.filter((i) => clauses[i].verdict !== "green").sort((a, b) => VERDICT_ORDER[clauses[a].verdict] - VERDICT_ORDER[clauses[b].verdict] || a - b);
-        const fine = noted.filter((i) => clauses[i].verdict === "green");
+        const fine = noted.filter((i) => clauses[i].verdict === "green").sort((a, b) => a - b);
         const label = d.page.replace("{n}", String(page + 1));
         const note = (index: number) => (
-          <Note key={index} index={index} clause={clauses[index]} active={active === index} numberChecks={numberChecks} onSelect={() => select(index, "mark")} />
+          <Note key={index} index={index} code={codes[index]} clause={clauses[index]} active={active === index} numberChecks={numberChecks} onSelect={() => select(index, "mark")} />
         );
         return (
           <div key={page} className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -137,7 +144,7 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
                         id={j === 0 ? `mark-${index}` : undefined}
                         type="button"
                         tabIndex={j === 0 ? 0 : -1}
-                        aria-label={`${codeOf(index)} ${t.verdict[verdict]} ${clauses[index].title}`}
+                        aria-label={`${codes[index]} ${t.verdict[verdict]} ${clauses[index].title}`}
                         aria-pressed={active === index}
                         onClick={() => select(index, "note")}
                         className={`absolute cursor-pointer border-l-0 mix-blend-multiply ${MARK[verdict]} ${active === index ? "border-2 border-solid" : "border-b-2"}`}
@@ -162,7 +169,7 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
                   <details open={fine.length <= OPEN_GREENS} className="group shrink-0 rounded-md border-[3px] border-edge bg-go-wash">
                     <summary className="flex cursor-pointer items-center gap-2 p-4 text-headline text-ink">
                       <VerdictSign verdict="green" size={22} />
-                      <span className="flex-1">{d.fine.replace("{count}", String(fine.length))}</span>
+                      <span className="flex-1">{plural(d.fine, fine.length).replace("{count}", String(fine.length))}</span>
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180">
                         <path d="M3 6l5 5 5-5" stroke="currentColor" strokeWidth="2.5" />
                       </svg>
@@ -179,9 +186,9 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
   );
 }
 
-type NoteProps = { index: number; clause: CheckedClause; active: boolean; numberChecks: NumberFinding[]; onSelect: () => void };
+type NoteProps = { index: number; code: string; clause: CheckedClause; active: boolean; numberChecks: NumberFinding[]; onSelect: () => void };
 
-function Note({ index, clause, active, numberChecks, onSelect }: NoteProps) {
+function Note({ index, code, clause, active, numberChecks, onSelect }: NoteProps) {
   const { t } = useLang();
   const number = numberChecks.find((check) => check.ruleId === clause.ruleId);
   return (
@@ -191,7 +198,7 @@ function Note({ index, clause, active, numberChecks, onSelect }: NoteProps) {
         <span className="flex-1 text-headline">
           {t.verdict[clause.verdict]} {clause.title}
         </span>
-        <span className="text-code text-ink-soft">{codeOf(index)}</span>
+        <span className="text-code text-ink-soft">{code}</span>
       </button>
       {number && <p className="text-callout font-[800]">{numberLine(number, t.kontrak)}</p>}
       <p className="text-callout">{clause.explanation}</p>

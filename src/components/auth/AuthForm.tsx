@@ -9,12 +9,14 @@ import { Button } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { plural } from "@/lib/i18n.ts";
 import { safeNextPath } from "@/lib/auth/routes.ts";
 import { apiAuthError, type AuthServerError } from "@/lib/auth/session-user.ts";
 import {
   AUTH_STEPS,
   USER_STATUSES,
   validateStep,
+  waitDuration,
   type AuthErrors,
   type AuthInput,
   type AuthMode,
@@ -397,7 +399,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               disabled={resendLeft > 0 || pending}
               onClick={() => void resendCode()}
             >
-              {resendLeft > 0 ? a.resendIn.replace("{s}", String(resendLeft)) : a.resend}
+              {resendLeft > 0 ? a.resendIn.replace("{s}", waitDuration(resendLeft, a.waitUnits)) : a.resend}
             </Button>
           </>
         )}
@@ -405,9 +407,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
       {serverError && (
         <Notice variant={serverError.code === "rateLimited" || serverError.code === "resendWait" ? "limit" : "error"}>
-          {a.serverErrors[serverError.code]
+          {plural(a.serverErrors[serverError.code], serverError.attemptsLeft ?? 0)
             .replace("{n}", String(serverError.attemptsLeft ?? 0))
-            .replace("{s}", String(serverError.retryAfterSeconds ?? RESEND_SECONDS))}
+            .replace("{s}", waitDuration(serverError.retryAfterSeconds ?? RESEND_SECONDS, a.waitUnits))}
         </Notice>
       )}
 

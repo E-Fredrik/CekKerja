@@ -40,7 +40,7 @@ export function AccountCard() {
             <span className="tag mr-2">{plan.isPremium ? t.premium.premiumName : t.premium.freeName}</span>
             {plan.isPremium
               ? t.premium.premiumActiveUntil.replace("{date}", until)
-              : t.premium.freeUsage.replace("{used}", String(plan.checksThisMonth)).replace("{limit}", String(plan.monthlyLimit))}
+              : t.premium.freeUsage.replace("{used}", String(Math.min(plan.checksThisMonth, plan.monthlyLimit))).replace("{limit}", String(plan.monthlyLimit))}
           </p>
         )}
         <div className="flex flex-wrap gap-x-4 gap-y-2">

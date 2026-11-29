@@ -9,6 +9,7 @@ import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { plural } from "@/lib/i18n.ts";
 import type { HistoryPage, HistoryRow } from "@/lib/db/history.ts";
 
 type Cursor = HistoryPage["next"];
@@ -140,7 +141,7 @@ function HistoryItem({ row }: { row: HistoryRow }) {
       {employer && <p className="break-words text-callout text-ink-soft">{employer}</p>}
       {"summary" in entry && <p className="break-words text-body text-ink">{entry.summary}</p>}
       {entry.kind === "interview" ? (
-        <p className="text-callout text-ink-soft">{t.history.questions.replace("{count}", String(entry.questionCount))}</p>
+        <p className="text-callout text-ink-soft">{plural(t.history.questions, entry.questionCount).replace("{count}", String(entry.questionCount))}</p>
       ) : (
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-footnote text-ink-soft">
           {verdicts.map((verdict) => (

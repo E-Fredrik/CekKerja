@@ -6,10 +6,29 @@ import { checkSignInCode, sendSignInCode, type SendResult } from "./challenges.t
 import { accountIdByEmail } from "./lookup.ts";
 import { newPasswordError } from "./password-change.ts";
 import type { AuthServerError } from "./session-user.ts";
+import { canSendCode } from "./sign-in-code.ts";
 
 export const resetSecret = (secret: string) => `${secret}:password-reset`;
 
-export async function requestPasswordReset(admin: SupabaseClient, secret: string, email: string, lang: Lang): Promise<SendResult> {
+export const RESET_SENDS_PER_HOUR = 3;
+const HOUR_MS = 60 * 60 * 1000;
+const MAX_TRACKED_EMAILS = 5000;
+const resetRequests = new Map<string, Date[]>();
+
+export function noteResetRequest(email: string, now: Date, requests = resetRequests): SendResult | null {
+  const key = email.trim().toLowerCase();
+  const recent = (requests.get(key) ?? []).filter((sent) => now.getTime() - sent.getTime() < HOUR_MS);
+  const decision = canSendCode(recent, now, RESET_SENDS_PER_HOUR);
+  requests.delete(key);
+  if (decision.allowed) recent.push(now);
+  if (recent.length > 0) requests.set(key, recent);
+  if (requests.size > MAX_TRACKED_EMAILS) requests.delete(requests.keys().next().value as string);
+  return decision.allowed ? null : { ok: false, retryAfterSeconds: decision.retryAfterSeconds };
+}
+
+export async function requestPasswordReset(admin: SupabaseClient, secret: string, email: string, lang: Lang, now = new Date()): Promise<SendResult> {
+  const throttled = noteResetRequest(email, now);
+  if (throttled) return throttled;
   const id = await accountIdByEmail(admin, email);
   if (!id) return { ok: true, challengeId: randomUUID() };
   return sendSignInCode(admin, resetSecret(secret), { id, email }, lang, resetCodeTemplate);

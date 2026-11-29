@@ -5,6 +5,7 @@ import {
 } from "../../../lib/billing/midtrans.ts";
 import { settlePremiumOrder } from "../../../lib/billing/orders.ts";
 import { adminSupabase } from "../../../lib/db/admin.ts";
+import { readCappedText } from "../../../lib/http.ts";
 
 const MAX_WEBHOOK_BYTES = 16 * 1024;
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -22,8 +23,8 @@ export async function POST(req: Request) {
 
   let body: unknown;
   try {
-    const raw = await req.text();
-    if (raw.length > MAX_WEBHOOK_BYTES) {
+    const raw = await readCappedText(req, MAX_WEBHOOK_BYTES);
+    if (raw === null) {
       return Response.json({ error: "tooLarge" }, { status: 413, headers: NO_STORE });
     }
     body = JSON.parse(raw);

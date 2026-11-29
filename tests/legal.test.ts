@@ -36,12 +36,12 @@ test("checkWage flags a wage below the minimum, and keeps one at or above a prov
   assert.equal(checkWage(3_000_000, 3_500_000, undefined, true)?.verdict, "red");
 });
 
-test("checkWage skips unknown or invalid numbers", () => {
+test("checkWage skips unknown or invalid numbers and treats a stated zero wage as below the minimum", () => {
   assert.equal(checkWage(null, 3_500_000), null);
   assert.equal(checkWage(3_000_000, null), null);
   assert.equal(checkWage(Number.NaN, 3_500_000), null);
   assert.equal(checkWage(-1, 3_500_000), null);
-  assert.equal(checkWage(0, 3_500_000), null);
+  assert.equal(checkWage(0, 3_500_000)?.verdict, "red");
 });
 
 test("checkDuration allows internships up to 6 months", () => {
@@ -79,14 +79,19 @@ test("minimumWageFor finds a province by its common names and skips unknown ones
   assert.equal(minimumWageFor("Sumatra Utara")?.place, "Sumatera Utara");
   assert.equal(minimumWageFor("Kep. Bangka Belitung")?.place, "Kepulauan Bangka Belitung");
   assert.equal(minimumWageFor("Daerah Istimewa Yogyakarta")?.place, "DI Yogyakarta");
-  assert.equal(minimumWageFor("Sumatera Barat"), null);
+  assert.equal(minimumWageFor("Sumatera Barat")?.amount, 3_182_955);
+  assert.equal(minimumWageFor("Daerah Khusus Jakarta")?.place, "DKI Jakarta");
+  assert.equal(minimumWageFor("Jogja")?.place, "DI Yogyakarta");
+  assert.equal(minimumWageFor("West Java")?.place, "Jawa Barat");
+  assert.equal(minimumWageFor("East Nusa Tenggara Province")?.place, "Nusa Tenggara Timur");
+  assert.equal(minimumWageFor("Southwest Papua")?.place, "Papua Barat Daya");
   assert.equal(minimumWageFor("Atlantis"), null);
   assert.equal(minimumWageFor(null), null);
   assert.equal(minimumWageFor(""), null);
 });
 
-test("the 2026 UMP list has 37 provinces with plausible amounts", () => {
-  assert.equal(Object.keys(ump.provinces).length, 37);
+test("the 2026 UMP list has all 38 provinces with plausible amounts", () => {
+  assert.equal(Object.keys(ump.provinces).length, 38);
   assert.ok(Object.values(ump.provinces).every((n) => n > 2_000_000 && n < 7_000_000));
   const keys = ["Aceh", "Bali", "Papua Barat Daya", "Jawa Barat"];
   for (const k of keys) assert.ok(minimumWageFor(k), k);

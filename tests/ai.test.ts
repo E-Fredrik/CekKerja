@@ -5,6 +5,8 @@ import { ContractResult, AdResult } from "../src/lib/ai/schemas.ts";
 import { BadRequest, checkFile, handle, langOf, modeOf } from "../src/lib/http.ts";
 import { analyzeContract, applyNumberChecks, contractPrompt } from "../src/lib/ai/analyze.ts";
 import type { generateJson } from "../src/lib/ai/gemini.ts";
+import { strings } from "../src/lib/i18n.ts";
+import { numberLine } from "../src/lib/legal/number-line.ts";
 
 const fail = (status?: number, message = `HTTP ${status}`) => Object.assign(new Error(message), status ? { status } : {});
 const quiet = () => (console.warn = console.error = () => {});
@@ -76,7 +78,7 @@ test("checkFile accepts PDF and images up to 8 MB and rejects the rest", () => {
   const pdf = new File(["x"], "c.pdf", { type: "application/pdf" });
   assert.equal(checkFile(pdf, "Contract"), pdf);
   assert.throws(() => checkFile(null, "Contract"), /missing/);
-  assert.throws(() => checkFile(new File([], "e.pdf", { type: "application/pdf" }), "Contract"), /missing/);
+  assert.throws(() => checkFile(new File([], "e.pdf", { type: "application/pdf" }), "Contract"), { code: "fileEmpty" });
   assert.throws(() => checkFile(new File(["x"], "a.docx", { type: "application/msword" }), "Contract"), /PDF, PNG/);
   const big = new File([new Uint8Array(8 * 1024 * 1024 + 1)], "b.pdf", { type: "application/pdf" });
   assert.throws(() => checkFile(big, "Contract"), /8 MB/);
@@ -131,10 +133,34 @@ const contract = (over: Partial<ContractResult>) =>
     city: null,
     province: null,
     durationMonths: null,
+    probationMonths: null,
+    weeklyHours: null,
+    annualLeaveDays: null,
     clauses: [],
     negotiationMessage: "m",
     ...over,
   });
+
+test("probation, weekly hours and annual leave are judged by code only when a stated number breaks the limit", () => {
+  const broken = applyNumberChecks(
+    contract({ probationMonths: 3, weeklyHours: 48, annualLeaveDays: 0, clauses: [clause("pkwt-probation", "green"), clause("working-hours", "green"), clause("annual-leave", "red")] }),
+    null,
+  );
+  assert.deepEqual(broken.clauses.map((c) => c.verdict), ["red", "yellow", "yellow"]);
+  assert.deepEqual(broken.numberChecks.map((f) => f.ruleId), ["pkwt-probation", "working-hours", "annual-leave"]);
+  const long = applyNumberChecks(contract({ contractType: "PKWTT", probationMonths: 6, clauses: [clause("probation-length", "green")] }), null);
+  assert.equal(long.clauses[0].verdict, "red");
+  const fine = applyNumberChecks(
+    contract({ contractType: "PKWTT", probationMonths: 3, weeklyHours: 40, annualLeaveDays: 12, clauses: [clause("probation-length", "red"), clause("working-hours", "yellow")] }),
+    null,
+  );
+  assert.deepEqual(fine.numberChecks, []);
+  assert.deepEqual(fine.clauses.map((c) => c.verdict), ["red", "yellow"]);
+  const short = applyNumberChecks(contract({ durationMonths: 6, probationMonths: 0, annualLeaveDays: 0 }), null);
+  assert.deepEqual(short.numberChecks.map((f) => f.ruleId), ["pkwt-length"]);
+  assert.deepEqual(applyNumberChecks(contract({ contractType: "magang", weeklyHours: 48, annualLeaveDays: 0 }), null).numberChecks, []);
+  assert.equal(numberLine(broken.numberChecks[1], strings.en.kontrak), "Working hours of 48 a week are over 40. Check that the extra hours are paid as overtime.");
+});
 
 test("applyNumberChecks lets code decide number rules and never the model", () => {
   const out = applyNumberChecks(
@@ -191,8 +217,47 @@ test("analyzeContract sends the file to the model and applies the number checks"
     seen = { mime: parts[0].inlineData?.mimeType, mode };
     return contract({ contractType: "PKWT", durationMonths: 72, clauses: [clause("pkwt-length", "green")] });
   }) as unknown as typeof generateJson;
-  const file = new File([new Uint8Array([37, 80, 68, 70])], "kontrak.pdf", { type: "application/pdf" });
+  const file = new File([BLANK_PDF], "kontrak.pdf", { type: "application/pdf" });
   const out = await analyzeContract(file, "id", "smart", generate, async (texts) => texts.map(() => null));
   assert.deepEqual(seen, { mime: "application/pdf", mode: "smart" });
   assert.equal(out.clauses[0].verdict, "red");
+});
+
+const BLANK_PDF = new TextEncoder().encode(
+  "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+);
+
+test("analyzeContract refuses a file with no clauses instead of a reassuring result", async () => {
+  const generate = (async () => contract({ clauses: [] })) as unknown as typeof generateJson;
+  const file = new File([BLANK_PDF], "kosong.pdf", { type: "application/pdf" });
+  await assert.rejects(analyzeContract(file, "en", "fast", generate, async () => []), { message: strings.en.kontrak.doc.noClauses });
+});
+
+test("analyzeContract explains a damaged PDF without calling the model", async () => {
+  let called = false;
+  const generate = (async () => {
+    called = true;
+    return contract({});
+  }) as unknown as typeof generateJson;
+  const file = new File([new Uint8Array([37, 80, 68, 70])], "rusak.pdf", { type: "application/pdf" });
+  await assert.rejects(analyzeContract(file, "id", "fast", generate, async () => []), { message: strings.id.kontrak.doc.corrupt });
+  assert.equal(called, false);
+});
+
+test("an internship allowance is never judged against the minimum wage", () => {
+  const wage = { amount: 4_000_000, place: "Jawa Timur", label: "UMP Jawa Timur 2026", url: "https://example.org" };
+  const out = applyNumberChecks(contract({ contractType: "magang", monthlyWage: 1_500_000, clauses: [clause("minimum-wage", "red")] }), wage);
+  assert.deepEqual(out.numberChecks, []);
+  assert.notEqual(out.clauses[0].verdict, "red");
+});
+
+test("a wage below every provincial minimum is red even when the province is unknown", () => {
+  const low = applyNumberChecks(contract({ monthlyWage: 500_000, clauses: [clause("minimum-wage", "green")] }), null, "en");
+  assert.equal(low.clauses[0].verdict, "red");
+  assert.match(low.numberChecks[0].basis ?? "", /^lowest provincial minimum wage in our list, the UMP /);
+  const unpaid = applyNumberChecks(contract({ monthlyWage: 0, province: "Bali", clauses: [clause("minimum-wage", "green")] }), null);
+  assert.equal(unpaid.clauses[0].verdict, "red");
+  const unsure = applyNumberChecks(contract({ monthlyWage: 3_000_000, clauses: [clause("minimum-wage", "red")] }), null);
+  assert.deepEqual(unsure.numberChecks, []);
+  assert.equal(unsure.clauses[0].verdict, "yellow");
 });

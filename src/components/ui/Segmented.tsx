@@ -3,6 +3,7 @@
 type SegmentedOption<T extends string> = {
   value: T;
   label: string;
+  disabled?: boolean;
 };
 
 type SegmentedProps<T extends string> = {
@@ -37,9 +38,11 @@ export function Segmented<T extends string>({
             type="button"
             role="radio"
             aria-checked={checked}
+            disabled={opt.disabled}
             onClick={() => onChange(opt.value)}
             className={[
-              "relative px-3 py-1.5 rounded-sm text-[14px] font-[800] leading-none transition-colors cursor-pointer select-none",
+              "relative px-3 py-1.5 rounded-sm text-[14px] font-[800] leading-none transition-colors cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50",
+              inverse ? "inline-flex min-h-11 min-w-11 items-center justify-center" : "",
               checked
                 ? inverse
                   ? "bg-spot text-on-spot"

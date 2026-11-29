@@ -4,8 +4,10 @@ import { useState, type FormEvent } from "react";
 import { useSession } from "@/components/auth/session.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";
+import { CheckError } from "@/components/ui/CheckError.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { useFreePlan } from "@/components/ui/useFreePlan.ts";
 import { EMAIL_PATTERN } from "@/lib/auth/validate.ts";
 import type { ResultKind } from "@/lib/mail/result-request.ts";
 
@@ -16,6 +18,7 @@ type Status = { state: "idle" | "sending" | "downloading" } | { state: "sent"; t
 export function ExportResult({ kind, result }: { kind: ResultKind; result: unknown }) {
   const { t, lang } = useLang();
   const { user } = useSession();
+  const free = useFreePlan();
   const e = t.emailResult;
   const [typed, setTyped] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ state: "idle" });
@@ -67,6 +70,7 @@ export function ExportResult({ kind, result }: { kind: ResultKind; result: unkno
           {status.state === "downloading" ? t.report.downloading : t.report.download}
         </Button>
       </div>
+      {free ? <CheckError message={e.errors.premiumRequired} upgrade /> : (
       <form onSubmit={send} noValidate className="flex max-w-xl flex-col gap-3">
         <Field
           label={e.label}
@@ -88,8 +92,11 @@ export function ExportResult({ kind, result }: { kind: ResultKind; result: unkno
           </Button>
         </div>
       </form>
+      )}
       {status.state === "sent" && <Notice variant="success">{e.sent.replace("{email}", status.to)}</Notice>}
-      {status.state === "error" && status.code !== "emailInvalid" && <Notice variant="error">{e.errors[status.code]}</Notice>}
+      {status.state === "error" && status.code !== "emailInvalid" && (
+        <CheckError message={e.errors[status.code]} upgrade={status.code === "premiumRequired"} />
+      )}
     </section>
   );
 }

@@ -4,7 +4,10 @@ import { ScrapeError, type ScrapeErrorCode } from "../src/lib/scraper/errors.ts"
 import { assertPublicHost, checkUrl, isBlockedAddress } from "../src/lib/scraper/url-guard.ts";
 import { extractQuestions, htmlToText } from "../src/lib/scraper/extract.ts";
 import { isAllowedByRobots, matchesPattern } from "../src/lib/scraper/robots.ts";
-import { TIMEOUT_MS, USER_AGENT, fetchPage, type Fetcher } from "../src/lib/scraper/fetch-page.ts";
+import { TIMEOUT_MS, USER_AGENT, decompressed, fetchPage, type Fetcher } from "../src/lib/scraper/fetch-page.ts";
+import { Readable } from "node:stream";
+import { buffer } from "node:stream/consumers";
+import { brotliCompressSync, deflateSync, gzipSync } from "node:zlib";
 import { PYTHON_STARTUP_MS, ScraplingUnavailable, parseScraplingOutput, readPage, readWithScrapling, type Runner } from "../src/lib/scraper/scrapling.ts";
 import { guardSite, isLinkedInJobUrl } from "../src/lib/scraper/site-rules.ts";
 import { MAX_PUBLIC_PAGES, collectInterviewSources, companyLinks, isForbiddenSite } from "../src/lib/scraper/interview-sources.ts";
@@ -829,5 +832,34 @@ test("a deeply nested page is cut off quickly instead of stalling the server", (
     assert.deepEqual(companyLinks({ url: "https://a.example/", html, text: "", contentType: "text/html" }), ["https://a.example/about"]);
     htmlToText(html);
     assert.ok(Date.now() - started < 8_000, `${filler} took ${Date.now() - started} ms`);
+  }
+});
+
+test("the default fetcher connects only to the address it checked, so DNS rebinding cannot reach a local server", async () => {
+  const { createServer } = await import("node:http");
+  let hits = 0;
+  const server = createServer((_req, res) => {
+    hits++;
+    res.writeHead(200, { "content-type": "text/html" });
+    res.end("<p>internal page</p>");
+  }).listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const { port } = server.address() as { port: number };
+  let lookups = 0;
+  const rebinding = async () => (++lookups === 1 ? ["93.184.215.14"] : ["127.0.0.1"]);
+  try {
+    await assert.rejects(fetchPage(`http://rebind.example:${port}/`, { lookup: rebinding }), (e: ScrapeError) => e.code === "blocked_address");
+    assert.equal(hits, 0);
+    assert.ok(lookups >= 2);
+  } finally {
+    server.close();
+  }
+});
+
+test("a compressed page is unpacked before it is read, and a plain one is left alone", async () => {
+  const page = "<p>Lowongan staf admin</p>";
+  const packed = { gzip: gzipSync(page), deflate: deflateSync(page), br: brotliCompressSync(page), "": Buffer.from(page) };
+  for (const [encoding, bytes] of Object.entries(packed)) {
+    assert.equal((await buffer(decompressed(Readable.from([bytes]), encoding))).toString(), page);
   }
 });

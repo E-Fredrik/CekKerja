@@ -1,8 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
+import { clientKey } from "../../../lib/auth/account-api.ts";
 import { loadPlanStatus } from "../../../lib/billing/plan.ts";
 import { signedInUserId } from "../../../lib/cv/store.ts";
 import { supabaseConfig } from "../../../lib/db/config.ts";
-import { SignInNeeded } from "../../../lib/http.ts";
+import { SignInNeeded, readCappedText } from "../../../lib/http.ts";
 import { buildEmail, createRateLimiter, EmailRequest, MAX_EMAIL_REQUEST_BYTES } from "../../../lib/mail/email-request.ts";
 import { sendMail } from "../../../lib/mail/send.ts";
 
@@ -11,10 +12,6 @@ const allowRecipient = createRateLimiter(3, 60 * 60 * 1000);
 const allowAll = createRateLimiter(100, 60 * 60 * 1000);
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
-
-function clientKey(req: Request) {
-  return req.headers.get("x-real-ip")?.trim() || req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "local";
-}
 
 function parseCookies(header: string | null) {
   if (!header) return [];
@@ -53,8 +50,8 @@ export async function POST(req: Request) {
 
   let body: unknown;
   try {
-    const raw = await req.text();
-    if (raw.length > MAX_EMAIL_REQUEST_BYTES) return fail("tooLarge", 413);
+    const raw = await readCappedText(req, MAX_EMAIL_REQUEST_BYTES);
+    if (raw === null) return fail("tooLarge", 413);
     body = JSON.parse(raw);
   } catch {
     return fail("invalid", 400);

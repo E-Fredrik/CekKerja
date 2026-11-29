@@ -1,8 +1,13 @@
+import http from "node:http";
+import https from "node:https";
+import type { LookupFunction } from "node:net";
+import { Readable, pipeline, type Transform } from "node:stream";
+import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { ScrapeError } from "./errors.ts";
 import { cleanLines, htmlToText } from "./extract.ts";
 import { DISALLOW_ALL, isAllowedByRobots } from "./robots.ts";
 import { guardSite, isLinkedInJobUrl } from "./site-rules.ts";
-import { assertPublicHost, checkUrl, systemLookup, type Lookup } from "./url-guard.ts";
+import { assertPublicHost, checkUrl, isBlockedAddress, systemLookup, type Lookup } from "./url-guard.ts";
 
 export const BOT_NAME = "CekKerjaBot";
 export const USER_AGENT = `${BOT_NAME}/0.1 (+https://github.com/E-Fredrik/CekKerja)`;
@@ -123,9 +128,55 @@ async function assertRobotsAllow(url: URL, session: Session): Promise<void> {
   }
 }
 
+const NULL_BODY_STATUS = new Set([101, 204, 205, 304]);
+
+export function pinnedLookup(resolve: Lookup): LookupFunction {
+  return (hostname, options, callback) => {
+    resolve(hostname).then(
+      (addresses) => {
+        const blocked = addresses.find(isBlockedAddress);
+        if (addresses.length === 0) return callback(new ScrapeError("network", `Could not find ${hostname}`), "", 0);
+        if (blocked) return callback(new ScrapeError("blocked_address", `${hostname} points to a private or local address`), "", 0);
+        const entries = addresses.map((address) => ({ address, family: address.includes(":") ? 6 : 4 }));
+        if (options.all) return (callback as unknown as (e: null, all: typeof entries) => void)(null, entries);
+        callback(null, entries[0].address, entries[0].family);
+      },
+      () => callback(new ScrapeError("network", `Could not find ${hostname}`), "", 0),
+    );
+  };
+}
+
+const DECODERS: Record<string, () => Transform> = { gzip: createGunzip, "x-gzip": createGunzip, deflate: createInflate, br: createBrotliDecompress };
+
+export function decompressed(source: Readable, encoding = ""): Readable {
+  const decoder = DECODERS[encoding.trim().toLowerCase()];
+  return decoder ? pipeline(source, decoder(), () => undefined) : source;
+}
+
+export function pinnedFetch(resolve: Lookup): Fetcher {
+  const lookup = pinnedLookup(resolve);
+  return (url, init) =>
+    new Promise((done, fail) => {
+      const client = url.protocol === "https:" ? https : http;
+      const headers = Object.fromEntries(new Headers(init.headers).entries());
+      const request = client.request(url, { method: "GET", headers, lookup, signal: init.signal ?? undefined }, (res) => {
+        const answer = new Headers();
+        for (const [name, value] of Object.entries(res.headers)) for (const one of [value ?? []].flat()) answer.append(name, one);
+        const status = res.statusCode ?? 502;
+        const encoding = res.headers["content-encoding"];
+        if (encoding) answer.delete("content-length");
+        const body = NULL_BODY_STATUS.has(status) ? null : (Readable.toWeb(decompressed(res, encoding)) as ReadableStream<Uint8Array>);
+        if (!body) res.resume();
+        done(new Response(body, { status, headers: answer }));
+      });
+      request.on("error", fail);
+      request.end();
+    });
+}
+
 function newSession(options: FetchOptions, signal: AbortSignal): Session {
   return {
-    fetch: options.fetch ?? ((url, init) => fetch(url, init)),
+    fetch: options.fetch ?? pinnedFetch(options.lookup ?? systemLookup),
     lookup: options.lookup ?? systemLookup,
     signal,
     robots: new Map(),

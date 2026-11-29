@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
-import { Notice } from "@/components/ui/Notice.tsx";
+import { CheckError } from "@/components/ui/CheckError.tsx";
 import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
@@ -84,7 +84,7 @@ export default function LowonganPage() {
                 <FileDrop onFile={setPortfolio} disabled={pending} />
               </fieldset>
             </div>
-            {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
+            {state.status === "error" && <CheckError message={state.message} upgrade={state.upgrade} />}
             <div className="flex flex-col">
               <Button type="submit" disabled={!text.trim() && !url.trim()} pending={pending}>
                 {t.lowongan.submit}

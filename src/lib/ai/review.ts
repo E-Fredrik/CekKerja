@@ -4,7 +4,7 @@ import { ContractResult, Verdict, type Clause } from "./schemas.ts";
 import type { Lang } from "../http.ts";
 import { rulesFor } from "../legal/rules.ts";
 import type { ExtractedPdf, PageSize } from "../review/extract.ts";
-import type { Box, Segment } from "../review/segments.ts";
+import { pageContinuations, type Box, type Segment } from "../review/segments.ts";
 
 export const BATCH_PASSAGES = 30;
 export const BATCH_CHARS = 7_000;
@@ -38,7 +38,7 @@ export function factsPrompt() {
   return [
     "You read an Indonesian employment contract (PKWT, PKWTT or internship).",
     UNTRUSTED,
-    "Extract contractType, monthlyWage (rupiah), city and durationMonths exactly as the contract states them, or null, and the province of the work location. Do not judge them.",
+    "Extract contractType, monthlyWage (rupiah), city, durationMonths, probationMonths, weeklyHours and annualLeaveDays exactly as the contract states them, or null, and the province of the work location. Do not judge them.",
   ].join("\n");
 }
 
@@ -55,6 +55,7 @@ export function passagePrompt(lang: Lang, contractType: string) {
     "verdict is green for an ordinary clause about rights or duties with no problem found.",
     "verdict is none for text with no right or duty to judge, such as headings, page numbers, names, addresses, dates and signature lines.",
     "Do not judge wages or durations against legal limits: plain code decides that. Never invent laws, articles or numbers. Results are possible violations for learning, not legal advice.",
+    "An internship (magang) pays an allowance (uang saku), not a wage, so the minimum wage does not apply to it: never use minimum-wage for an internship; use unpaid-internship when the allowance is missing.",
     `Write title, explanation and questionToAsk in ${languageName(lang)}.`,
     "",
     "Rules:",
@@ -111,16 +112,28 @@ export async function reviewPassages(segments: Segment[], system: string, mode: 
 export async function reviewDocument(pdf: ExtractedPdf, lang: Lang, mode: Mode, generate: typeof generateJson = generateJson) {
   const everything = escape(pdf.segments.map((s) => s.text).join("\n")).slice(0, MAX_DOCUMENT_CHARS);
   const facts = await generate(ContractFacts, factsPrompt(), [{ text: `<contract>\n${everything}\n</contract>` }], mode);
-  const found = await reviewPassages(pdf.segments, passagePrompt(lang, facts.contractType), mode, generate);
+  const headOf = pageContinuations(pdf.segments);
+  const joined = new Map<number, string>();
+  for (const segment of pdf.segments) {
+    const head = headOf.get(segment.id) ?? segment.id;
+    joined.set(head, joined.has(head) ? `${joined.get(head)} ${segment.text}` : segment.text);
+  }
+  const heads = pdf.segments.filter((s) => !headOf.has(s.id)).map((s) => ({ ...s, text: joined.get(s.id) ?? s.text }));
+  const found = await reviewPassages(heads, passagePrompt(lang, facts.contractType), mode, generate);
 
   const clauses: Clause[] = [];
+  const clauseOfHead = new Map<number, number>();
   const segments: ReviewedSegment[] = pdf.segments.map((segment) => {
-    const passage = found.get(segment.id);
+    const head = headOf.get(segment.id) ?? segment.id;
+    const passage = found.get(head);
     const base = { page: segment.page, boxes: segment.boxes };
     if (!passage || passage.verdict === "none") return { ...base, clause: null, checked: Boolean(passage) };
-    const { verdict, title, ruleId, explanation, questionToAsk } = passage;
-    clauses.push({ title, text: segment.text, verdict, ruleId, explanation, questionToAsk });
-    return { ...base, clause: clauses.length - 1, checked: true };
+    if (!clauseOfHead.has(head)) {
+      const { verdict, title, ruleId, explanation, questionToAsk } = passage;
+      clauses.push({ title, text: joined.get(head) ?? segment.text, verdict, ruleId, explanation, questionToAsk });
+      clauseOfHead.set(head, clauses.length - 1);
+    }
+    return { ...base, clause: clauseOfHead.get(head) ?? null, checked: true };
   });
 
   const flagged = clauses.filter((c) => c.verdict !== "green").map((c) => `<clause verdict="${c.verdict}">${escape(c.text)}</clause>`);

@@ -23,11 +23,11 @@ export function FileDrop({ onFile, disabled = false }: FileDropProps) {
   const [dragging, setDragging] = useState(false);
   const [selected, setSelected] = useState<File | null>(null);
   const dropRef = useRef<HTMLButtonElement>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"errorType" | "errorSize" | null>(null);
 
-  function validate(file: File): string | null {
-    if (!ACCEPTED_TYPES.includes(file.type)) return t.fileDrop.errorType;
-    if (file.size > MAX_BYTES) return t.fileDrop.errorSize;
+  function validate(file: File): "errorType" | "errorSize" | null {
+    if (!ACCEPTED_TYPES.includes(file.type)) return "errorType";
+    if (file.size > MAX_BYTES) return "errorSize";
     return null;
   }
 
@@ -144,7 +144,7 @@ export function FileDrop({ onFile, disabled = false }: FileDropProps) {
             <line x1="8" y1="4.5" x2="8" y2="8.5" stroke="var(--stop)" strokeWidth="1.5" strokeLinecap="round" />
             <circle cx="8" cy="11" r="0.75" fill="var(--stop)" />
           </svg>
-          {error}
+          {t.fileDrop[error]}
         </p>
       )}
     </div>

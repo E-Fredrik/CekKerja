@@ -32,7 +32,7 @@ type SnapWindow = Window & {
 };
 
 type NoticeState =
-  | { variant: "success" | "limit" | "error" | "info"; text: string }
+  | { variant: "success" | "limit" | "error" | "info"; text: "loadError" | "notConfigured" | "payError" | "verifying" | "success" | "pending" }
   | null;
 
 function loadSnapScript(src: string, clientKey: string): Promise<void> {
@@ -81,13 +81,13 @@ export function PremiumClient() {
         setInfo(data);
         return data;
       } catch {
-        setNotice({ variant: "error", text: p.loadError });
+        setNotice({ variant: "error", text: "loadError" });
         return null;
       } finally {
         setFetched(true);
       }
     },
-    [p.loadError],
+    [],
   );
 
   useEffect(() => {
@@ -105,13 +105,13 @@ export function PremiumClient() {
         if (!controller.signal.aborted) setInfo(data);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setNotice({ variant: "error", text: p.loadError });
+        if (!controller.signal.aborted) setNotice({ variant: "error", text: "loadError" });
       })
       .finally(() => {
         if (!controller.signal.aborted) setFetched(true);
       });
     return () => controller.abort();
-  }, [ready, user, p.loadError]);
+  }, [ready, user]);
 
   async function startPayment() {
     setNotice(null);
@@ -122,7 +122,7 @@ export function PremiumClient() {
       if (!res.ok) {
         setNotice({
           variant: "error",
-          text: data.error === "notConfigured" ? p.notConfigured : p.payError,
+          text: data.error === "notConfigured" ? "notConfigured" : "payError",
         });
         setPaying(false);
         return;
@@ -145,22 +145,22 @@ export function PremiumClient() {
 
       snap.pay(token, {
         onSuccess: async () => {
-          setNotice({ variant: "info", text: p.verifying });
+          setNotice({ variant: "info", text: "verifying" });
           const updated = await fetchPlan(orderId);
           setPaying(false);
           if (updated?.plan.isPremium) {
-            setNotice({ variant: "success", text: p.success });
+            setNotice({ variant: "success", text: "success" });
           } else {
-            setNotice({ variant: "limit", text: p.pending });
+            setNotice({ variant: "limit", text: "pending" });
           }
         },
         onPending: () => {
           setPaying(false);
-          setNotice({ variant: "limit", text: p.pending });
+          setNotice({ variant: "limit", text: "pending" });
         },
         onError: () => {
           setPaying(false);
-          setNotice({ variant: "error", text: p.payError });
+          setNotice({ variant: "error", text: "payError" });
         },
         onClose: () => {
           setPaying(false);
@@ -168,7 +168,7 @@ export function PremiumClient() {
       });
     } catch {
       setPaying(false);
-      setNotice({ variant: "error", text: p.payError });
+      setNotice({ variant: "error", text: "payError" });
     }
   }
 
@@ -182,7 +182,7 @@ export function PremiumClient() {
 
   const freeMeta = plan
     ? p.freeUsage
-        .replace("{used}", String(plan.checksThisMonth))
+        .replace("{used}", String(Math.min(plan.checksThisMonth, plan.monthlyLimit)))
         .replace("{limit}", String(plan.monthlyLimit))
     : undefined;
 
@@ -207,7 +207,7 @@ export function PremiumClient() {
         </Notice>
       ) : null}
 
-      {notice && <Notice variant={notice.variant}>{notice.text}</Notice>}
+      {notice && <Notice variant={notice.variant}>{p[notice.text]}</Notice>}
 
       <div className="mx-auto grid w-full max-w-[60rem] grid-cols-1 gap-8 md:grid-cols-2">
         <PlanCard

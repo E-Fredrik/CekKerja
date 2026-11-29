@@ -14,11 +14,12 @@ import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { NETWORK_FAILURE, failureMessage, readFailure, type Failure } from "@/components/ui/useCheck.ts";
 import { IdentityHeader } from "@/components/profile/IdentityHeader.tsx";
 
 const SURFACE = "panel p-5 sm:p-7";
 
-type Status = { state: "idle" | "pending" | "saved" | "removed" } | { state: "error"; message: string };
+type Status = { state: "idle" | "pending" | "saved" | "removed" | "removeFailed" } | { state: "error"; failure: Failure };
 
 export default function ProfilPage() {
   const { t } = useLang();
@@ -63,7 +64,7 @@ export default function ProfilPage() {
 function CvCard() {
   const { t, lang } = useLang();
   const p = t.profile;
-  const { cv, loading, saveCv, clearCv } = useCvProfile();
+  const { cv, loading, loadFailed, saveCv, clearCv } = useCvProfile();
   const [file, setFile] = useState<File | null>(null);
   const [replacing, setReplacing] = useState(false);
   const [status, setStatus] = useState<Status>({ state: "idle" });
@@ -78,26 +79,24 @@ function CvCard() {
     form.append("lang", lang);
     try {
       const res = await fetch("/api/cv", { method: "POST", body: form });
-      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const codes: Record<string, string> = t.check.errors;
-        const message = typeof data?.code === "string" && data.code in codes ? codes[data.code] : typeof data?.error === "string" ? data.error : t.check.errorUnknown;
-        setStatus({ state: "error", message });
+        setStatus({ state: "error", failure: await readFailure(res) });
         return;
       }
+      const data = await res.json().catch(() => ({}));
       saveCv(data?.cv);
       setFile(null);
       setReplacing(false);
       setStatus({ state: "saved" });
     } catch {
-      setStatus({ state: "error", message: t.check.errorNetwork });
+      setStatus({ state: "error", failure: NETWORK_FAILURE });
     }
   }
 
   async function remove() {
     setStatus({ state: "pending" });
     if (!(await clearCv())) {
-      setStatus({ state: "error", message: p.removeFailed });
+      setStatus({ state: "removeFailed" });
       return;
     }
     setReplacing(false);
@@ -110,7 +109,9 @@ function CvCard() {
     <div className="flex min-w-0 flex-col gap-6">
       {status.state === "saved" && <Notice variant="success">{p.saved}</Notice>}
       {status.state === "removed" && <Notice variant="info">{p.removed}</Notice>}
-      {status.state === "error" && cv && !replacing && <Notice variant="error">{status.message}</Notice>}
+      {loadFailed && status.state === "idle" && <Notice variant="error">{p.cvLoadFailed}</Notice>}
+      {status.state === "removeFailed" && cv && !replacing && <Notice variant="error">{p.removeFailed}</Notice>}
+      {status.state === "error" && cv && !replacing && <Notice variant="error">{failureMessage(t, status.failure)}</Notice>}
 
       {cv && !replacing ? (
         <>
@@ -132,7 +133,7 @@ function CvCard() {
           <p className="text-[16px] font-[600] text-ink">{p.pick}</p>
           <FileDrop onFile={setFile} disabled={pending} />
           <p className="text-callout text-ink-soft">{p.privacy}</p>
-          {status.state === "error" && <Notice variant="error">{status.message}</Notice>}
+          {status.state === "error" && <Notice variant="error">{failureMessage(t, status.failure)}</Notice>}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" variant="secondary" disabled={!file} pending={pending}>
               {p.read}

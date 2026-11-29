@@ -35,6 +35,27 @@ export function extendPremiumUntil(currentUntil: string | Date | null | undefine
   return new Date(baseMs + PREMIUM_DAYS * DAY_MS).toISOString();
 }
 
+export function createRunningCounter() {
+  const running = new Map<string, number>();
+  const count = (key: string) => running.get(key) ?? 0;
+  return {
+    count,
+    start(key: string) {
+      running.set(key, count(key) + 1);
+      let finished = false;
+      return () => {
+        if (finished) return;
+        finished = true;
+        const left = count(key) - 1;
+        if (left > 0) running.set(key, left);
+        else running.delete(key);
+      };
+    },
+  };
+}
+
+export const runningChecks = createRunningCounter();
+
 export function canRunCheck(
   status: Pick<PlanStatus, "isPremium" | "checksThisMonth" | "monthlyLimit">,
   mode: "fast" | "smart",

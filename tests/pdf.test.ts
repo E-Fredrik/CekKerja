@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ResultRequest } from "../src/lib/mail/result-request.ts";
-import { pdfSafe, renderResultPdf } from "../src/lib/pdf/render.ts";
-import { buildReport } from "../src/lib/pdf/report.ts";
+import { losesText, pdfSafe, renderResultPdf } from "../src/lib/pdf/render.ts";
+import { extractPdf } from "../src/lib/review/extract.ts";
+import { buildReport, pdfFileName } from "../src/lib/pdf/report.ts";
 
 const ad = ResultRequest.parse({
   kind: "ad",
@@ -11,7 +12,10 @@ const ad = ResultRequest.parse({
     role: "Admin",
     company: "",
     summary: "Summary",
-    flags: [{ quote: "Max age 25", verdict: "red", ruleId: "age-limit", explanation: "Age limit.", source: null, questionToAsk: "Why?" }],
+    flags: [
+      { quote: "Max age 25", verdict: "red", ruleId: "age-limit", explanation: "Age limit.", source: "Fake Law 1/2099 Article 9", questionToAsk: "Why?" },
+      { quote: "Must be cheerful", verdict: "yellow", ruleId: "other", explanation: "Vague.", source: "Fake Law 2/2099", questionToAsk: "What?" },
+    ],
     match: {
       score: 50,
       summary: "Partly",
@@ -29,6 +33,12 @@ test("an ad report holds the findings and both sides of the job fit", () => {
   assert.equal(buildReport(ad).subject, "Job Ad Check: Admin");
 });
 
+test("the legal basis in a report comes from the rule list, not from the sent result", () => {
+  const text = said(ad);
+  assert.match(text, /UU 27\/2026 Pasal 6/);
+  assert.doesNotMatch(text, /Fake Law/);
+});
+
 test("a contract report states the number checks in words", () => {
   const request = ResultRequest.parse({
     kind: "contract",
@@ -40,7 +50,9 @@ test("a contract report states the number checks in words", () => {
 
 test("pdfSafe keeps Latin text and punctuation and replaces what the font cannot draw", () => {
   assert.equal(pdfSafe("Gaji ≥ Rp1 “baik” – é\r\nok"), "Gaji >= Rp1 “baik” – é\nok");
-  assert.equal(pdfSafe("a 漢 😀 \u0007"), "a ? ? ?");
+  assert.equal(pdfSafe("a 漢字 👍🏽 \u0007"), "a [?] [?] [?]");
+  assert.equal(losesText("Gaji ≥ Rp1 “baik” – é"), false);
+  assert.equal(losesText("Bahasa 中文"), true);
 });
 
 test("a long result renders as a PDF with several pages", async () => {
@@ -57,4 +69,17 @@ test("a long result renders as a PDF with several pages", async () => {
   assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
   const pages = pdf.toString("latin1").match(/\/Type \/Page\b/g)?.length ?? 0;
   assert.ok(pages > 3 && pages < 40, `pages: ${pages}`);
+});
+
+test("a PDF with characters the font cannot draw says so instead of silently showing question marks", async () => {
+  const request = ResultRequest.parse({ kind: "interview", lang: "en", result: { role: "Admin 行政", candidateSnapshot: "ok", questions: [] } });
+  const pdf = await extractPdf(new Uint8Array(await renderResultPdf(request)));
+  const text = pdf.segments.map((s) => s.text).join(" ");
+  assert.match(text, /Admin \[\?\]/);
+  assert.ok(text.includes("cannot be shown in this PDF"));
+});
+
+test("the PDF file name uses the date in Jakarta, not in UTC", () => {
+  assert.equal(pdfFileName("ad", new Date("2026-11-29T18:30:00Z")), "cek-kerja-ad-2026-11-30.pdf");
+  assert.equal(pdfFileName("contract", new Date("2026-11-30T16:59:00Z")), "cek-kerja-contract-2026-11-30.pdf");
 });

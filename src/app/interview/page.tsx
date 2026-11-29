@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { ExportResult } from "@/components/ui/ExportResult.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
+import { CheckError } from "@/components/ui/CheckError.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { Segmented } from "@/components/ui/Segmented.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
@@ -18,6 +19,7 @@ import { MAX_PROFILE_CHARS } from "@/lib/profile/limits.ts";
 import { aboutText } from "@/lib/profile/about.ts";
 import { useCvProfile } from "@/components/profile/cv-store.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
+import { useFreePlan } from "@/components/ui/useFreePlan.ts";
 
 const SURFACE = "panel p-5 sm:p-7";
 
@@ -39,8 +41,9 @@ export default function InterviewPage() {
   const { state, run, reset } = useCheck<InterviewPrep>("/api/interview");
   const [form, setForm] = useState(EMPTY);
   const [mode, setMode] = useState<Mode>("fast");
+  const free = useFreePlan();
   const [portfolioFile, setPortfolioFile] = useState<File | null>(null);
-  const { cv, signedIn, loading: cvLoading } = useCvProfile();
+  const { cv, signedIn, loadFailed, loading: cvLoading } = useCvProfile();
   const { user } = useSession();
   const about = user?.about;
   const pending = state.status === "pending";
@@ -111,6 +114,8 @@ export default function InterviewPage() {
                   {t.interview.toProfile}
                 </Link>
               </>
+            ) : loadFailed ? (
+              t.profile.cvLoadFailed
             ) : (
               <>
                 {signedIn ? t.interview.cvMissing : t.interview.cvSignIn}{" "}
@@ -136,13 +141,14 @@ export default function InterviewPage() {
               onChange={setMode}
               options={[
                 { value: "fast", label: t.mode.fast },
-                { value: "smart", label: t.mode.smart },
+                { value: "smart", label: t.mode.smart, disabled: free },
               ]}
             />
             <p className="text-callout text-on-shell-soft">{t.mode.hint}</p>
+            {free && <CheckError message={t.check.errors.premiumRequired} upgrade />}
           </div>
           {pending && <Notice variant="info">{t.interview.pendingHint}</Notice>}
-          {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
+          {state.status === "error" && <CheckError message={state.message} upgrade={state.upgrade} />}
           <div>
             <Button type="submit" variant="inverse" disabled={form.role.trim().length < 2 || cvLoading} pending={pending}>
               {t.interview.submit}

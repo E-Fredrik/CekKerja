@@ -6,7 +6,7 @@ import type { generateJson } from "../src/lib/ai/gemini.ts";
 import { BATCH_CHARS, BATCH_PASSAGES, MAX_ROUNDS, batches, passagePrompt, reviewPassages } from "../src/lib/ai/review.ts";
 import { BadRequest } from "../src/lib/http.ts";
 import { extractPdf, MAX_PAGES } from "../src/lib/review/extract.ts";
-import { MAX_SEGMENT_CHARS, segmentPages, type TextItem } from "../src/lib/review/segments.ts";
+import { MAX_SEGMENT_CHARS, pageContinuations, segmentPages, type TextItem } from "../src/lib/review/segments.ts";
 
 const line = (str: string, y: number, x = 0.1, height = 0.015): TextItem => ({ str, x, y, width: str.length * 0.008, height });
 
@@ -145,9 +145,43 @@ test("a PDF without readable text falls back to the whole file check", async () 
   let sentFile = false;
   const generate = (async (_s: unknown, _p: string, parts: { inlineData?: unknown }[]) => {
     sentFile = Boolean(parts[0].inlineData);
-    return { contractType: "unknown", summary: "s", monthlyWage: null, city: null, province: null, durationMonths: null, clauses: [], negotiationMessage: "" };
+    const clause = { title: "t", text: "Upah dibayar bulanan.", verdict: "green", ruleId: "other", explanation: "e", questionToAsk: "" };
+    return { contractType: "unknown", summary: "s", monthlyWage: null, city: null, province: null, durationMonths: null, clauses: [clause], negotiationMessage: "" };
   }) as unknown as typeof generateJson;
   const out = await analyzeContract(file, "id", "fast", generate, noRelated);
   assert.equal(sentFile, true);
   assert.equal(out.document, undefined);
+});
+
+test("a clause that runs over a page break is checked once, as one clause on both pages", async () => {
+  const pages = [["Pasal 1", "Pekerja menjalani masa percobaan selama tiga bulan dan selama masa itu"], ["upah dibayar penuh setiap bulan.", "Pasal 2", "Cuti tahunan diberikan."]];
+  const file = await makePdf(pages);
+  const pdf = await extractPdf(new Uint8Array(await file.arrayBuffer()));
+  const carried = pdf.segments.find((s) => s.text.startsWith("upah dibayar"));
+  assert.ok(carried);
+  assert.equal(pageContinuations(pdf.segments).get(carried.id), carried.id - 1);
+  const out = await analyzeContract(file, "id", "fast", fakeAi(), noRelated);
+  const split = out.clauses.filter((c) => c.text.includes("percobaan"));
+  assert.equal(split.length, 1);
+  assert.match(split[0].text, /selama masa itu upah dibayar penuh/);
+  const onPages = out.document?.segments.filter((s) => s.clause === out.clauses.indexOf(split[0])).map((s) => s.page);
+  assert.deepEqual(onPages, [0, 1]);
+});
+
+test("page footers and running headers do not stop a clause being joined over a page break", () => {
+  const head = "Pekerja menjalani masa percobaan selama tiga bulan dan";
+  const header = line("PT Maju Jaya - Perjanjian Kerja", 0.02);
+  const segments = segmentPages([
+    [header, line(head, 0.1), line("Halaman 1 dari 2", 0.95)],
+    [header, line("selama masa itu upah dibayar penuh.", 0.1), line("2", 0.95)],
+  ]);
+  const tail = segments.find((s) => s.text.startsWith("selama masa"));
+  const first = segments.find((s) => s.text === head);
+  assert.ok(tail && first);
+  assert.deepEqual([...pageContinuations(segments)], [[tail.id, first.id]]);
+});
+
+test("a new page that starts with a capital or a numbered clause is not joined to the last page", () => {
+  const segments = segmentPages([[line("Pekerja menjalani masa percobaan selama tiga bulan dan", 0.1)], [line("Pasal 2 Upah", 0.1)], [line("dibayar.", 0.1)]]);
+  assert.equal(pageContinuations(segments).size, 0);
 });

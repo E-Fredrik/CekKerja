@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AUTH_STEPS, MIN_PASSWORD_LENGTH, normalizeCode, validateAuth, validateStep, type AuthInput } from "../src/lib/auth/validate.ts";
+import { AUTH_STEPS, MIN_PASSWORD_LENGTH, normalizeCode, validateAuth, validateStep, waitDuration, type AuthInput } from "../src/lib/auth/validate.ts";
 import { authServerError, userFromAuth } from "../src/lib/auth/session-user.ts";
 import { hasSecondFactor, isGuestOnlyPath, isProtectedPath, safeNextPath } from "../src/lib/auth/routes.ts";
 import {
@@ -336,4 +336,17 @@ test("the resend API needs a real challenge id", async () => {
   const { POST } = await import("../src/app/api/account/resend/route.ts");
   const res = await POST(new Request("http://x", { method: "POST", body: JSON.stringify({ challengeId: "not-a-uuid", lang: "id" }) }));
   assert.equal(res.status, 400);
+});
+
+test("sign up refuses passwords longer than 72 bytes and waits read in minutes", () => {
+  const input: AuthInput = { email: "a@b.co", password: `Aa1!${"x".repeat(68)}`, confirmPassword: "", name: "A", status: "student", consent: true };
+  assert.equal(validateAuth("signup", { ...input, confirmPassword: input.password }).password, undefined);
+  const long = `${input.password}y`;
+  assert.equal(validateAuth("signup", { ...input, password: long, confirmPassword: long }).password, "passwordLong");
+  assert.equal(validateAuth("login", { ...input, password: long }).password, undefined);
+  const units = { seconds: "{n} s", minutes: "{n} min" };
+  assert.equal(waitDuration(45, units), "45 s");
+  assert.equal(waitDuration(2712, units), "46 min");
+  assert.equal(waitDuration(1, { seconds: "{n} second|{n} seconds", minutes: "{n} minute|{n} minutes" }), "1 second");
+  assert.equal(waitDuration(45, { seconds: "{n} second|{n} seconds", minutes: "{n} minute|{n} minutes" }), "45 seconds");
 });

@@ -15,11 +15,20 @@ const ITALIC = "Helvetica-Oblique";
 const REPLACEMENTS: Record<string, string> = { "≥": ">=", "≤": "<=", "→": "->", "←": "<-", "✓": "v", "−": "-" };
 const PRINTABLE = /[\n\x20-\x7e\xa0-\xff‘’‚“”„†‡•…‰‹›€™–—ŒœŠšŸŽžƒˆ˜]/;
 
+export const UNPRINTABLE_MARK = "[?]";
+
+const drawable = (char: string) => char in REPLACEMENTS || PRINTABLE.test(char);
+
+const cleanInput = (value: string) => value.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, " ");
+
 export function pdfSafe(value: string): string {
-  return [...value.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, " ")]
-    .map((char) => REPLACEMENTS[char] ?? (PRINTABLE.test(char) ? char : "?"))
-    .join("");
+  return [...cleanInput(value)]
+    .map((char) => REPLACEMENTS[char] ?? (PRINTABLE.test(char) ? char : "\u0000"))
+    .join("")
+    .replace(/\u0000+/g, UNPRINTABLE_MARK);
 }
+
+export const losesText = (value: string) => ![...cleanInput(value)].every(drawable);
 
 function sign(doc: PDFKit.PDFDocument, verdict: Verdict, x: number, y: number) {
   doc.save();
@@ -99,6 +108,8 @@ export function renderResultPdf(request: ResultRequest, now = new Date()): Promi
   doc.fontSize(15).text(pdfSafe(report.subject), MARGIN, 44, { width: doc.page.width - MARGIN * 2, height: 40, ellipsis: true });
   doc.y = 116;
 
+  const texts = [report.subject, ...report.blocks.flatMap((b) => ("label" in b ? [b.label, b.text] : [b.text]))];
+  if (texts.some(losesText)) draw(doc, { type: "note", text: t.report.unprintable });
   for (const block of report.blocks) draw(doc, block);
 
   const pages = doc.bufferedPageRange();

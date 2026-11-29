@@ -6,7 +6,7 @@ import { CvProfile } from "@/lib/cv/profile.ts";
 
 const LEGACY_PREFIX = "ck-cv:";
 
-type Loaded = { email: string; cv: CvProfile | null };
+type Loaded = { email: string; cv: CvProfile | null; failed?: boolean };
 
 function dropLegacyCopies() {
   try {
@@ -34,7 +34,7 @@ export function useCvProfile() {
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null)
       .then((data) => {
-        if (active) setLoaded({ email, cv: parseCv(data?.cv) });
+        if (active) setLoaded({ email, cv: parseCv(data?.cv), failed: data === null });
       });
     return () => {
       active = false;
@@ -58,5 +58,12 @@ export function useCvProfile() {
     return true;
   }, [email]);
 
-  return { cv: current?.cv ?? null, signedIn: email !== null, loading: !ready || (email !== null && !current), saveCv, clearCv };
+  return {
+    cv: current?.cv ?? null,
+    loadFailed: Boolean(current?.failed),
+    signedIn: email !== null,
+    loading: !ready || (email !== null && !current),
+    saveCv,
+    clearCv,
+  };
 }

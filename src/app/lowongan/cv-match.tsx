@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 import type { CvMatch, MatchStatus } from "@/lib/match/match.ts";
 import { Button } from "@/components/ui/Button.tsx";
+import { CheckError } from "@/components/ui/CheckError.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
@@ -18,7 +19,7 @@ type CvMatchProps = { adText: string; portfolioFile: File | null; onResult: (mat
 
 export function CvMatchSection({ adText, portfolioFile, onResult }: CvMatchProps) {
   const { t, lang } = useLang();
-  const { cv, signedIn, loading: cvLoading } = useCvProfile();
+  const { cv, signedIn, loadFailed, loading: cvLoading } = useCvProfile();
   const { user } = useSession();
   const { state, run } = useCheck<CvMatch>("/api/match-cv");
   const pending = state.status === "pending";
@@ -63,6 +64,8 @@ export function CvMatchSection({ adText, portfolioFile, onResult }: CvMatchProps
             {t.match.toSignIn}
           </Link>
         </>
+      ) : !ready && loadFailed ? (
+        <p className="text-body text-ink">{t.profile.cvLoadFailed}</p>
       ) : !ready ? (
         <>
           <p className="text-body text-ink">{t.match.needCv}</p>
@@ -82,7 +85,7 @@ export function CvMatchSection({ adText, portfolioFile, onResult }: CvMatchProps
           </p>
           {state.status === "done" && <MatchList match={state.result} />}
           {pending && <Notice variant="info">{t.match.pending}</Notice>}
-          {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
+          {state.status === "error" && <CheckError message={state.message} upgrade={state.upgrade} />}
           <div>
             <Button variant="secondary" pending={pending} onClick={compare}>
               {state.status === "done" ? t.match.again : t.match.run}
