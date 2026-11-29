@@ -40,6 +40,14 @@ test("segmentPages joins wrapped lines, splits on gaps and numbering, and keeps 
   );
 });
 
+test("segmentPages starts a new passage at numbered subsections", () => {
+  const lines = [line("1.7. Laporan", 0.1), line("Laporan disusun guru.", 0.118), line("1.8 Pertemuan", 0.136), line("2.1.3) Cuti", 0.154), line("Rp1.500.000 dibayar", 0.172)];
+  assert.deepEqual(
+    segmentPages([lines]).map((s) => s.text),
+    ["1.7. Laporan Laporan disusun guru.", "1.8 Pertemuan", "2.1.3) Cuti Rp1.500.000 dibayar"],
+  );
+});
+
 test("segmentPages joins pieces on one line and limits the length of a passage", () => {
   const pieces = [line("Upah", 0.1, 0.1), line("pokok", 0.1, 0.2)];
   assert.equal(segmentPages([pieces])[0].text, "Upah pokok");

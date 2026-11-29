@@ -354,7 +354,9 @@ const id = {
     doc: {
       title: "Dokumen kamu",
       coverage: "{checked} dari {total} bagian di {pages} halaman sudah diperiksa.",
-      legendNone: "Bagian tanpa warna tidak punya hak atau kewajiban untuk dinilai, misalnya judul, nama dan tanda tangan. Warna hijau berarti tidak ditemukan masalah, bukan persetujuan hukum.",
+      legendNone: "Hijau berarti tidak ditemukan masalah. Judul, definisi, nama dan tanda tangan juga hijau karena tidak ada yang perlu dinilai. Hijau bukan persetujuan hukum.",
+      fine: "{count} bagian aman",
+      notes: "Catatan",
       unchecked: "{count} bagian belum bisa diperiksa. Bagian itu ditandai garis putus-putus, jadi baca sendiri.",
       textless: "Halaman {pages} tidak berisi teks yang bisa dibaca, jadi belum diperiksa.",
       page: "Halaman {n}",
@@ -962,7 +964,9 @@ const en: Dict = {
     doc: {
       title: "Your document",
       coverage: "{checked} of {total} passages on {pages} pages were checked.",
-      legendNone: "Passages without colour have no right or duty to judge, such as headings, names and signatures. Green means no problem was found, not legal approval.",
+      legendNone: "Green means no problem was found. Headings, definitions, names and signatures are green too, because there is nothing to judge. Green is not legal approval.",
+      fine: "{count} parts are OK",
+      notes: "Notes for",
       unchecked: "{count} passages could not be checked. They have a dashed outline, so read them yourself.",
       textless: "Page {pages} has no readable text, so it was not checked.",
       page: "Page {n}",

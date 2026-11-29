@@ -20,6 +20,27 @@ type Row = { id: string; user_id: string; code_hash: string; expires_at: string;
 
 export type SendResult = { ok: true; challengeId: string } | { ok: false; retryAfterSeconds: number };
 
+const REVOKED = "";
+
+async function sendDecision(admin: SupabaseClient, userId: string, now: Date) {
+  const { data: recent, error } = await admin
+    .from(TABLE)
+    .select("created_at")
+    .eq("user_id", userId)
+    .gte("created_at", new Date(now.getTime() - HOUR_MS).toISOString());
+  if (error) throw new Error("sign_in_codes lookup failed");
+  return canSendCode((recent ?? []).map((row) => new Date(row.created_at as string)), now);
+}
+
+export async function releaseEarlierCodes(admin: SupabaseClient, userId: string): Promise<number | null> {
+  const now = new Date();
+  const decision = await sendDecision(admin, userId, now);
+  if (!decision.allowed) return decision.retryAfterSeconds;
+  const { error } = await admin.from(TABLE).update({ code_hash: REVOKED, used_at: now.toISOString() }).eq("user_id", userId);
+  if (error) throw new Error("sign_in_codes revoke failed");
+  return null;
+}
+
 export async function sendSignInCode(
   admin: SupabaseClient,
   secret: string,
@@ -28,14 +49,7 @@ export async function sendSignInCode(
   template = signInCodeTemplate,
 ): Promise<SendResult> {
   const now = new Date();
-  const { data: recent, error } = await admin
-    .from(TABLE)
-    .select("created_at")
-    .eq("user_id", user.id)
-    .gte("created_at", new Date(now.getTime() - HOUR_MS).toISOString());
-  if (error) throw new Error("sign_in_codes lookup failed");
-
-  const decision = canSendCode((recent ?? []).map((row) => new Date(row.created_at as string)), now);
+  const decision = await sendDecision(admin, user.id, now);
   if (!decision.allowed) return { ok: false, retryAfterSeconds: decision.retryAfterSeconds };
 
   await admin.from(TABLE).update({ used_at: now.toISOString() }).eq("user_id", user.id).is("used_at", null);
@@ -102,6 +116,6 @@ export async function checkSignInCode(admin: SupabaseClient, secret: string, cha
 }
 
 export async function challengeOwner(admin: SupabaseClient, challengeId: string): Promise<string | null> {
-  const { data } = await admin.from(TABLE).select("user_id").eq("id", challengeId).maybeSingle<{ user_id: string }>();
+  const { data } = await admin.from(TABLE).select("user_id").eq("id", challengeId).neq("code_hash", REVOKED).maybeSingle<{ user_id: string }>();
   return data?.user_id ?? null;
 }
