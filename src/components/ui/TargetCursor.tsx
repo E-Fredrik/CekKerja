@@ -28,7 +28,7 @@ export function TargetCursor() {
     function onOver(e: PointerEvent) {
       if (e.pointerType !== "mouse") return;
       const el = e.target instanceof Element ? e.target.closest(TARGETS) : null;
-      if (!el) return setShown(false);
+      if (!el || el.closest("[data-plain-cursor]")) return setShown(false);
       const r = el.getBoundingClientRect();
       const box: [typeof x, number][] = [
         [x, r.left - PAD],
