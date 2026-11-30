@@ -1,5 +1,6 @@
 import { strings } from "../i18n.ts";
 import { numberLine } from "../legal/number-line.ts";
+import { ruleById, type Scope } from "../legal/rules.ts";
 import type { ResultRequest } from "../mail/result-request.ts";
 
 export type Verdict = "red" | "yellow" | "green";
@@ -16,6 +17,11 @@ const heading = (value: string): Block => ({ type: "heading", text: value });
 const label = (name: string, value: string): Block => ({ type: "label", label: name, text: value });
 const bullets = (items: string[]): Block[] => items.map((item) => ({ type: "bullet", text: item }));
 
+function legalBasis(ruleId: string, scope: Scope): string | null {
+  const rule = ruleById(ruleId);
+  return rule?.scope.includes(scope) ? rule.source : null;
+}
+
 type Of<K extends ResultRequest["kind"]> = Extract<ResultRequest, { kind: K }>;
 
 function contractReport({ lang, result }: Of<"contract">): Report {
@@ -25,7 +31,7 @@ function contractReport({ lang, result }: Of<"contract">): Report {
   for (const clause of result.clauses) {
     blocks.push({ type: "verdict", verdict: clause.verdict, text: `${t.verdict[clause.verdict]}  ${clause.title}` });
     blocks.push({ type: "quote", text: clause.text }, text(clause.explanation));
-    blocks.push(label(t.finding.legalBasis, clause.source ?? t.kontrak.noSource));
+    blocks.push(label(t.finding.legalBasis, legalBasis(clause.ruleId, "contract") ?? t.kontrak.noSource));
     if (clause.questionToAsk && clause.verdict !== "green") blocks.push(label(t.finding.question, clause.questionToAsk));
   }
   if (result.numberChecks?.length) {
@@ -49,7 +55,7 @@ function adReport({ lang, result }: Of<"ad">): Report {
   for (const flag of result.flags) {
     blocks.push({ type: "verdict", verdict: flag.verdict, text: `${t.verdict[flag.verdict]}  ${titles[flag.ruleId] ?? titles.other}` });
     blocks.push({ type: "quote", text: flag.quote }, text(flag.explanation));
-    blocks.push(label(t.finding.legalBasis, flag.source ?? t.lowongan.noSource));
+    blocks.push(label(t.finding.legalBasis, legalBasis(flag.ruleId, "ad") ?? t.lowongan.noSource));
     if (flag.questionToAsk) blocks.push(label(t.finding.question, flag.questionToAsk));
   }
   const match = result.match;
@@ -90,4 +96,6 @@ export function buildReport(request: ResultRequest): Report {
   return interviewReport(request);
 }
 
-export const pdfFileName = (kind: ResultRequest["kind"], now = new Date()) => `cek-kerja-${kind}-${now.toISOString().slice(0, 10)}.pdf`;
+const jakartaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" });
+
+export const pdfFileName = (kind: ResultRequest["kind"], now = new Date()) => `cek-kerja-${kind}-${jakartaDate.format(now)}.pdf`;

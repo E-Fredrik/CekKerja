@@ -22,8 +22,8 @@ export const RULES: Rule[] = [
     source: "UU 27/2026 Pasal 6 dan Pasal 7",
     cite: [{ law: "uu-27-2026", article: "6" }, { law: "uu-27-2026", article: "7", ayat: 1 }],
     summary: {
-      id: "Setiap pekerja berhak atas kesempatan dan perlakuan yang sama tanpa diskriminasi, termasuk soal jenis kelamin, agama, suku, ras dan status pernikahan.",
-      en: "Every worker has the right to equal opportunity and treatment without discrimination, including gender, religion, ethnicity, race and marital status.",
+      id: "Setiap tenaga kerja memiliki kesempatan yang sama tanpa diskriminasi untuk memperoleh pekerjaan, dan setiap pekerja berhak memperoleh perlakuan yang sama tanpa diskriminasi dari pemberi kerja.",
+      en: "Every job seeker has an equal opportunity to get work without discrimination, and every worker has the right to equal treatment without discrimination from the employer.",
     },
   },
   {
@@ -66,8 +66,8 @@ export const RULES: Rule[] = [
     source: "UU 27/2026 Pasal 50",
     cite: [{ law: "uu-27-2026", article: "50" }],
     summary: {
-      id: "Biaya penempatan kerja dibebankan kepada pemberi kerja, bukan pelamar, kecuali untuk golongan dan jabatan tertentu. Permintaan biaya pelatihan, seragam atau deposit sering menjadi tanda penipuan.",
-      en: "Job placement fees are charged to the employer, not the applicant, except for certain job groups. Requests to pay for training, uniforms or deposits are a common sign of a scam.",
+      id: "Pelaksana penempatan tenaga kerja dilarang memungut biaya penempatan dari tenaga kerja. Lembaga penempatan swasta hanya boleh memungutnya dari pengguna tenaga kerja dan dari tenaga kerja golongan dan jabatan tertentu.",
+      en: "Job placement providers may not charge placement fees to job seekers. Private placement agencies may charge only the employer, and job seekers in certain job groups and positions.",
     },
   },
   {

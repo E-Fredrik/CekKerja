@@ -26,6 +26,17 @@ export function loadPage(html: string) {
 
 type DomNode = { type: string; name?: string; data?: string; attribs?: Record<string, string>; children?: DomNode[] };
 
+export function findAnchors($: ReturnType<typeof loadPage>, max: number) {
+  const anchors = [];
+  const stack = [$.root()[0] as unknown as DomNode];
+  for (let node = stack.pop(); node !== undefined && anchors.length < max; node = stack.pop()) {
+    if (node.name === "a" && node.attribs?.href !== undefined) anchors.push(node);
+    const children = node.children ?? [];
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+  }
+  return anchors as unknown as ReturnType<ReturnType<typeof loadPage>>[number][];
+}
+
 const isRemoved = ({ name, attribs }: DomNode) =>
   (name !== undefined && REMOVED.has(name)) || attribs?.hidden !== undefined || attribs?.["aria-hidden"] === "true";
 const LINE_BREAK = "\n";

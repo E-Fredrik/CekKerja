@@ -44,3 +44,43 @@ test("a reset code cannot be used to sign in, and the email and page are its own
   assert.match(resetCodeTemplate("123456", "en").html, /123456/);
   assert.equal(isGuestOnlyPath("/lupa-sandi"), true);
 });
+
+test("reset requests have their own limit, the same for known and unknown emails", async () => {
+  const { noteResetRequest, RESET_SENDS_PER_HOUR } = await import("../src/lib/auth/password-reset.ts");
+  const requests = new Map<string, Date[]>();
+  const start = new Date("2026-11-30T00:00:00.000Z");
+  const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
+  assert.equal(noteResetRequest("A@example.com", at(0), requests), null);
+  assert.deepEqual(noteResetRequest("a@example.com ", at(0.5), requests), { ok: false, retryAfterSeconds: 30 });
+  for (let i = 1; i < RESET_SENDS_PER_HOUR; i++) assert.equal(noteResetRequest("a@example.com", at(i * 2), requests), null);
+  const blocked = noteResetRequest("a@example.com", at(10), requests);
+  assert.equal(blocked?.ok, false);
+  assert.equal(noteResetRequest("a@example.com", at(61), requests), null);
+});
+
+test("a password over 72 bytes is refused before the reset code is used up", async () => {
+  const { admin } = withLookup({ data: null, error: null });
+  const sessions = {} as Parameters<typeof completePasswordReset>[2];
+  const result = await completePasswordReset(admin, "secret", sessions, { challengeId: "c", code: "123456", newPassword: `Aa1!${"x".repeat(100)}` });
+  assert.deepEqual(result, { ok: false, error: "weakPassword" });
+});
+
+const codeTable = (rows: Record<string, unknown>[]) => {
+  const single = { maybeSingle: async () => ({ data: rows[0] ?? null, error: null }) };
+  return {
+    from: () => ({
+      select: () => ({ eq: () => ({ gte: async () => ({ data: rows, error: null }), neq: () => single }) }),
+      update: () => ({ eq: async () => ({ error: null }) }),
+    }),
+  } as unknown as Admin;
+};
+
+test("reset codes do not use up the sign in code limit and cannot be resent as sign in codes", async () => {
+  const { RESET_MARK, challengeOwner, releaseEarlierCodes } = await import("../src/lib/auth/challenges.ts");
+  const created_at = new Date(Date.now() - 5 * 60_000).toISOString();
+  const rows = (code_hash: string) => Array.from({ length: 5 }, () => ({ created_at, code_hash, user_id: "user-1" }));
+  assert.equal(await releaseEarlierCodes(codeTable(rows(`${RESET_MARK}ab`)), "user-1"), null);
+  assert.ok((await releaseEarlierCodes(codeTable(rows("ab")), "user-1"))! > 0);
+  assert.equal(await challengeOwner(codeTable(rows(`${RESET_MARK}ab`)), "c"), null);
+  assert.equal(await challengeOwner(codeTable(rows("ab")), "c"), "user-1");
+});

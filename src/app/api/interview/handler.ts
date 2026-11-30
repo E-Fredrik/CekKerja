@@ -1,4 +1,5 @@
 import { allowedMode, BadRequest, handle } from "../../../lib/http.ts";
+import { sealed } from "../../../lib/mail/seal.ts";
 import { parseInterviewForm, parseInterviewRequest, prepareInterview } from "./prepare-interview.ts";
 
 async function readInterview(req: Request) {
@@ -16,5 +17,5 @@ async function readInterview(req: Request) {
 
 export const interviewRoute = handle(async (req, smartAllowed: boolean) => {
   const input = await readInterview(req);
-  return prepareInterview({ ...input, mode: allowedMode(input.mode, smartAllowed) });
+  return sealed("interview", await prepareInterview({ ...input, mode: allowedMode(input.mode, smartAllowed) }));
 });

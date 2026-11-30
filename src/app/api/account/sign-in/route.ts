@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     );
   } else {
     const { data, error } = await checker.auth.signInWithPassword({ email, password: body.password });
-    if (data.session) await checker.auth.signOut();
+    if (data.session) await checker.auth.signOut({ scope: "local" });
     account =
       !error && data.user?.email
         ? { ok: true, user: { id: data.user.id, email: data.user.email } }

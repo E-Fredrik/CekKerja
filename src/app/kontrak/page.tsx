@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CheckedClause, ContractCheck } from "@/lib/ai/analyze.ts";
 import type { Verdict } from "@/lib/ai/schemas.ts";
 import type { Mode } from "@/lib/ai/gemini.ts";
@@ -9,10 +9,12 @@ import { Button } from "@/components/ui/Button.tsx";
 import { ExportResult } from "@/components/ui/ExportResult.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
+import { CheckError } from "@/components/ui/CheckError.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { Segmented } from "@/components/ui/Segmented.tsx";
 import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { plural } from "@/lib/i18n.ts";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import type { NumberFinding } from "@/lib/legal/checks.ts";
 import { numberLine } from "@/lib/legal/number-line.ts";
@@ -21,6 +23,7 @@ import { useCheck } from "@/components/ui/useCheck.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
 import { Steps } from "@/components/ui/Steps.tsx";
 import { VerdictLegend } from "@/components/landing/VerdictLegend.tsx";
+import { useFreePlan } from "@/components/ui/useFreePlan.ts";
 
 const VERDICT_ORDER: Record<Verdict, number> = { red: 0, yellow: 1, green: 2 };
 
@@ -31,6 +34,8 @@ export default function KontrakPage() {
   const { state, run, reset } = useCheck<ContractCheck>("/api/check-contract");
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<Mode>("fast");
+  const free = useFreePlan();
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -45,11 +50,12 @@ export default function KontrakPage() {
   function startOver() {
     setFile(null);
     reset();
+    titleRef.current?.focus();
   }
 
   return (
     <div className="wrap flex flex-col gap-8 pb-14">
-      <PageHeader scene="contract" title={t.kontrak.title} intro={t.kontrak.intro} />
+      <PageHeader scene="contract" title={t.kontrak.title} intro={t.kontrak.intro} titleRef={titleRef} />
 
       {state.status === "done" ? (
         <Result check={state.result} file={file} onAgain={startOver} />
@@ -68,13 +74,14 @@ export default function KontrakPage() {
                 onChange={setMode}
                 options={[
                   { value: "fast", label: t.mode.fast },
-                  { value: "smart", label: t.mode.smart },
+                  { value: "smart", label: t.mode.smart, disabled: free },
                 ]}
               />
             </div>
             <p className="text-callout text-ink-soft">{t.mode.hint}</p>
+            {free && <CheckError message={t.check.errors.premiumRequired} upgrade />}
           </div>
-          {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
+          {state.status === "error" && <CheckError message={state.message} upgrade={state.upgrade} />}
           <div>
             <Button type="submit" disabled={!file} pending={state.status === "pending"}>
               {t.kontrak.submit}
@@ -103,7 +110,9 @@ function Result({ check, file, onAgain }: { check: ContractCheck; file: File | n
   const { t } = useLang();
   const fileName = file?.name ?? "";
   const { document: reviewed, ...exported } = check;
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => headingRef.current?.focus(), []);
   const clauses = check.clauses
     .map((c, i) => ({ c, i }))
     .sort((a, b) => VERDICT_ORDER[a.c.verdict] - VERDICT_ORDER[b.c.verdict] || a.i - b.i)
@@ -118,15 +127,22 @@ function Result({ check, file, onAgain }: { check: ContractCheck; file: File | n
   }[check.contractType];
 
   async function copy() {
-    await navigator.clipboard.writeText(check.negotiationMessage);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(check.negotiationMessage);
+      setCopied(true);
+      setTimeout(() => setCopied(null), 2000);
+    } catch {
+      setCopied(false);
+    }
   }
 
   return (
     <div className="flex flex-col gap-8">
+      <h2 ref={headingRef} tabIndex={-1} className="sr-only">
+        {t.kontrak.resultTitle}
+      </h2>
       <SummaryPlate
-        headline={toAsk > 0 ? t.kontrak.headlineSome.replace("{count}", String(toAsk)) : t.kontrak.headlineNone}
+        headline={toAsk > 0 ? plural(t.kontrak.headlineSome, toAsk).replace("{count}", String(toAsk)) : t.kontrak.headlineNone}
         documentLabel={[fileName, typeLabel].filter(Boolean).join(" · ")}
         red={count("red")}
         yellow={count("yellow")}
@@ -170,13 +186,16 @@ function Result({ check, file, onAgain }: { check: ContractCheck; file: File | n
 
       <div className="flex flex-wrap gap-3">
         {check.negotiationMessage && (
-          <Button onClick={copy} aria-live="polite">
-            {copied ? t.kontrak.copied : t.kontrak.copy}
+          <Button onClick={copy}>
+            {t.kontrak.copy}
           </Button>
         )}
         <Button variant="secondary" onClick={onAgain}>
           {t.kontrak.again}
         </Button>
+        <span role="status" className="self-center text-callout text-ink-soft">
+          {copied === null ? "" : copied ? t.kontrak.copied : t.lowongan.copyFailed}
+        </span>
       </div>
       </div>
       </div>

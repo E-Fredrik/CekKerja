@@ -1,3 +1,4 @@
+import { plural } from "../i18n.ts";
 import { MIN_SIGNUP_STRENGTH, passwordStrength } from "./password-strength.ts";
 
 export type AuthMode = "login" | "signup";
@@ -22,6 +23,7 @@ export type AuthErrorCode =
   | "emailInvalid"
   | "passwordRequired"
   | "passwordShort"
+  | "passwordLong"
   | "passwordWeak"
   | "passwordMismatch"
   | "consentRequired"
@@ -30,6 +32,15 @@ export type AuthErrorCode =
 export type AuthErrors = Partial<Record<keyof AuthInput, AuthErrorCode>>;
 
 export const MIN_PASSWORD_LENGTH = 8;
+
+export const MAX_PASSWORD_BYTES = 72;
+
+export const isPasswordTooLong = (password: string) => new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES;
+
+export function waitDuration(seconds: number, units: { seconds: string; minutes: string }): string {
+  const count = seconds < 120 ? seconds : Math.ceil(seconds / 60);
+  return plural(seconds < 120 ? units.seconds : units.minutes, count).replace("{n}", String(count));
+}
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,6 +59,7 @@ export function validateAuth(mode: AuthMode, input: AuthInput): AuthErrors {
   if (!EMAIL_PATTERN.test(input.email.trim())) errors.email = "emailInvalid";
   if (input.password === "") errors.password = "passwordRequired";
   else if (signup && input.password.length < MIN_PASSWORD_LENGTH) errors.password = "passwordShort";
+  else if (signup && isPasswordTooLong(input.password)) errors.password = "passwordLong";
   else if (signup && passwordStrength(input.password).level < MIN_SIGNUP_STRENGTH) errors.password = "passwordWeak";
   if (signup && input.confirmPassword !== input.password) errors.confirmPassword = "passwordMismatch";
   if (signup && input.name.trim() === "") errors.name = "nameRequired";

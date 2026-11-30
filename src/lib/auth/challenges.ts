@@ -21,20 +21,31 @@ type Row = { id: string; user_id: string; code_hash: string; expires_at: string;
 export type SendResult = { ok: true; challengeId: string } | { ok: false; retryAfterSeconds: number };
 
 const REVOKED = "";
+export const RESET_MARK = "reset:";
 
-async function sendDecision(admin: SupabaseClient, userId: string, now: Date) {
+export type CodePurpose = "signIn" | "reset";
+
+const isReset = (codeHash: string) => codeHash.startsWith(RESET_MARK);
+
+async function sendDecision(admin: SupabaseClient, userId: string, now: Date, purpose: CodePurpose) {
   const { data: recent, error } = await admin
     .from(TABLE)
-    .select("created_at")
+    .select("created_at, code_hash")
     .eq("user_id", userId)
     .gte("created_at", new Date(now.getTime() - HOUR_MS).toISOString());
   if (error) throw new Error("sign_in_codes lookup failed");
-  return canSendCode((recent ?? []).map((row) => new Date(row.created_at as string)), now);
+  const same = (recent ?? []).filter((row) => isReset(row.code_hash as string) === (purpose === "reset"));
+  return canSendCode(same.map((row) => new Date(row.created_at as string)), now);
+}
+
+async function retireOpenCodes(admin: SupabaseClient, userId: string, now: Date, purpose: CodePurpose) {
+  const open = admin.from(TABLE).update({ used_at: now.toISOString() }).eq("user_id", userId).is("used_at", null);
+  await (purpose === "reset" ? open.like("code_hash", `${RESET_MARK}%`) : open.not("code_hash", "like", `${RESET_MARK}%`));
 }
 
 export async function releaseEarlierCodes(admin: SupabaseClient, userId: string): Promise<number | null> {
   const now = new Date();
-  const decision = await sendDecision(admin, userId, now);
+  const decision = await sendDecision(admin, userId, now, "signIn");
   if (!decision.allowed) return decision.retryAfterSeconds;
   const { error } = await admin.from(TABLE).update({ code_hash: REVOKED, used_at: now.toISOString() }).eq("user_id", userId);
   if (error) throw new Error("sign_in_codes revoke failed");
@@ -47,19 +58,20 @@ export async function sendSignInCode(
   user: { id: string; email: string },
   lang: Lang,
   template = signInCodeTemplate,
+  purpose: CodePurpose = "signIn",
 ): Promise<SendResult> {
   const now = new Date();
-  const decision = await sendDecision(admin, user.id, now);
+  const decision = await sendDecision(admin, user.id, now, purpose);
   if (!decision.allowed) return { ok: false, retryAfterSeconds: decision.retryAfterSeconds };
 
-  await admin.from(TABLE).update({ used_at: now.toISOString() }).eq("user_id", user.id).is("used_at", null);
+  await retireOpenCodes(admin, user.id, now, purpose);
 
   const challengeId = randomUUID();
   const code = generateCode();
   const { error: insertError } = await admin.from(TABLE).insert({
     id: challengeId,
     user_id: user.id,
-    code_hash: hashCode(secret, challengeId, code),
+    code_hash: `${purpose === "reset" ? RESET_MARK : ""}${hashCode(secret, challengeId, code)}`,
     expires_at: new Date(now.getTime() + CODE_TTL_MS).toISOString(),
   });
   if (insertError) throw new Error("sign_in_codes insert failed");
@@ -100,7 +112,8 @@ export async function checkSignInCode(admin: SupabaseClient, secret: string, cha
       .select("id");
     if (!claimed || claimed.length === 0) continue;
 
-    if (!codesMatch(data.code_hash, hashCode(secret, challengeId, code))) {
+    const stored = isReset(data.code_hash) ? data.code_hash.slice(RESET_MARK.length) : data.code_hash;
+    if (!codesMatch(stored, hashCode(secret, challengeId, code))) {
       return attempts >= MAX_ATTEMPTS ? { ok: false, reason: "locked" } : { ok: false, reason: "wrong", attemptsLeft: MAX_ATTEMPTS - attempts };
     }
 
@@ -116,6 +129,6 @@ export async function checkSignInCode(admin: SupabaseClient, secret: string, cha
 }
 
 export async function challengeOwner(admin: SupabaseClient, challengeId: string): Promise<string | null> {
-  const { data } = await admin.from(TABLE).select("user_id").eq("id", challengeId).neq("code_hash", REVOKED).maybeSingle<{ user_id: string }>();
-  return data?.user_id ?? null;
+  const { data } = await admin.from(TABLE).select("user_id, code_hash").eq("id", challengeId).neq("code_hash", REVOKED).maybeSingle<{ user_id: string; code_hash: string }>();
+  return data && !isReset(data.code_hash) ? data.user_id : null;
 }

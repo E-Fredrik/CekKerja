@@ -68,3 +68,28 @@ for (const [name, route, request] of [
     assert.ok((await modelsCalled(route, request, true)).some((model) => !model.includes("flash-lite")), "control: smart is requested");
   });
 }
+
+test("checks still running count against the free quota until they finish", async () => {
+  const { canRunCheck, createRunningCounter } = await import("../src/lib/billing/plan.ts");
+  const running = createRunningCounter();
+  const plan = { isPremium: false, checksThisMonth: 4, monthlyLimit: 5 };
+  const tryRun = () => {
+    const allowed = canRunCheck({ ...plan, checksThisMonth: plan.checksThisMonth + running.count("u") }, "fast").allowed;
+    return allowed ? running.start("u") : null;
+  };
+  const first = tryRun();
+  assert.ok(first);
+  assert.equal(tryRun(), null);
+  first();
+  first();
+  assert.equal(running.count("u"), 0);
+  assert.ok(tryRun());
+});
+
+test("a capped body read refuses bodies over the limit, even without a length header", async () => {
+  const { readCappedText } = await import("../src/lib/http.ts");
+  const stream = (text: string) => new Request("http://x", { method: "POST", body: new Blob([text]).stream(), duplex: "half" } as RequestInit);
+  assert.equal(await readCappedText(stream("hello"), 5), "hello");
+  assert.equal(await readCappedText(stream("hello!"), 5), null);
+  assert.equal(await readCappedText(new Request("http://x", { method: "POST", headers: { "content-length": "99" }, body: "x" }), 5), null);
+});

@@ -33,10 +33,13 @@ export const Clause = z.object({
 export const ContractResult = z.object({
   contractType: z.enum(["PKWT", "PKWTT", "magang", "unknown"]),
   summary: z.string(),
-  monthlyWage: z.number().nullable().describe("Monthly wage in rupiah if stated, else null"),
+  monthlyWage: z.number().nullable().describe("Monthly wage in rupiah if the contract states an amount, else null. Pay that is only to be agreed later is null, not 0"),
   city: z.string().nullable().describe("Work location city if stated, else null"),
   province: z.string().nullable().describe("Province of the work location as written, or the province the stated city is in, else null"),
   durationMonths: z.number().nullable().describe("Contract or internship length in months if stated, else null"),
+  probationMonths: z.number().nullable().describe("Length of the probation period in months if the contract requires one, else null"),
+  weeklyHours: z.number().nullable().describe("Normal working hours per week excluding breaks and overtime, only if the contract states hours per week or hours per day with days per week, else null"),
+  annualLeaveDays: z.number().nullable().describe("Days of paid annual leave per year if the contract states a number, else null"),
   clauses: z.array(Clause),
   negotiationMessage: z.string().describe("Polite message to HR about the red and yellow clauses"),
 });

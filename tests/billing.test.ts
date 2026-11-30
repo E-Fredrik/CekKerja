@@ -236,3 +236,67 @@ test("a payment that settles after the account is deleted stays recorded as paid
   assert.equal(result?.status, "paid");
   assert.deepEqual(updates.map((u) => u.status), ["paid"]);
 });
+
+function fakeBilling(orders: { order_id: string; user_id: string; amount: number; status: string; paid_at: string | null }[]) {
+  const state = { orders, sub: null as { user_id: string; premium_until: string } | null, failUpserts: false };
+  const later = <T>(value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), 5));
+  const orderById = (id: string) => state.orders.find((o) => o.order_id === id)!;
+  const db = {
+    from(table: string) {
+      if (table === "premium_orders") {
+        return {
+          select: () => ({ eq: (_c: string, id: string) => ({ maybeSingle: () => later({ data: { ...orderById(id) }, error: null }) }) }),
+          update: (values: { status: string; paid_at?: string | null }) => ({
+            eq: (_c: string, id: string) => {
+              const order = orderById(id);
+              const apply = (ok: boolean) => {
+                if (!ok) return { data: [], error: null };
+                Object.assign(order, values);
+                return { data: [{ order_id: id }], error: null };
+              };
+              return {
+                then: (done: (value: unknown) => void) => done(apply(true)),
+                neq: (_s: string, status: string) => ({ select: () => later(apply(order.status !== status)) }),
+                eq: (_s: string, status: string) => ({ select: () => later(apply(order.status === status)) }),
+              };
+            },
+          }),
+        };
+      }
+      return {
+        select: () => ({ eq: () => ({ maybeSingle: () => later({ data: state.sub && { ...state.sub }, error: null }) }) }),
+        upsert: async (values: { user_id: string; premium_until: string }) => {
+          if (state.failUpserts) return { error: { code: "XX000" } };
+          state.sub = await later(values);
+          return { error: null };
+        },
+      };
+    },
+  } as never;
+  return { db, state };
+}
+
+test("two payments settling at the same time add 60 days, and a refund takes 30 days back", async () => {
+  const now = new Date("2026-11-25T10:00:00.000Z");
+  const order = (order_id: string) => ({ order_id, user_id: "user-2", amount: 15000, status: "pending", paid_at: null });
+  const { db, state } = fakeBilling([order("CK-20261125-aaaa0001"), order("CK-20261125-aaaa0002")]);
+  const paid = (order_id: string) => settlePremiumOrder(db, { order_id, gross_amount: "15000.00", transaction_status: "settlement" }, now);
+  await Promise.all([paid("CK-20261125-aaaa0001"), paid("CK-20261125-aaaa0002")]);
+  assert.equal(state.sub?.premium_until, "2027-01-24T10:00:00.000Z");
+
+  const refunded = await settlePremiumOrder(db, { order_id: "CK-20261125-aaaa0001", gross_amount: "15000.00", transaction_status: "refund" }, now);
+  assert.deepEqual(refunded, { status: "failed", userId: "user-2" });
+  assert.equal(state.sub?.premium_until, "2026-12-25T10:00:00.000Z");
+
+  await settlePremiumOrder(db, { order_id: "CK-20261125-aaaa0001", gross_amount: "15000.00", transaction_status: "refund" }, now);
+  await paid("CK-20261125-aaaa0001");
+  assert.equal(state.sub?.premium_until, "2026-12-25T10:00:00.000Z");
+
+  const chargeback = () => settlePremiumOrder(db, { order_id: "CK-20261125-aaaa0002", gross_amount: "15000.00", transaction_status: "chargeback" }, now);
+  state.failUpserts = true;
+  await assert.rejects(chargeback());
+  assert.equal(state.orders[1].status, "paid");
+  state.failUpserts = false;
+  await chargeback();
+  assert.equal(state.sub?.premium_until, now.toISOString());
+});

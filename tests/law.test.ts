@@ -87,6 +87,9 @@ const contract = (clauses: ContractResult["clauses"]): ContractResult => ({
   city: null,
   province: null,
   durationMonths: null,
+  probationMonths: null,
+  weeklyHours: null,
+  annualLeaveDays: null,
   clauses,
   summary: "",
   negotiationMessage: "",
@@ -119,4 +122,14 @@ test("only uncovered yellow or red clauses are searched for a related article", 
   assert.deepEqual(asked, [["Ijazah ditahan"]]);
   assert.deepEqual(out.clauses.map((c) => c.related?.label ?? null), [null, "UU 27/2026 Pasal 78", null]);
   assert.equal(check.clauses[1].related, null);
+});
+
+test("the law text has no known reading errors and numbers its paragraphs in order", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { articles } = JSON.parse(readFileSync(new URL("../data/laws/uu-27-2026.json", import.meta.url), "utf8")) as { articles: Record<string, string> };
+  for (const [number, text] of Object.entries(articles)) {
+    assert.doesNotMatch(text, /[€$]|\^|[a-z]E[lr]|Ern\b|\bl\dl\b/, `Pasal ${number}`);
+    const marks = [...text.matchAll(/(?:^|\n)\((\d{1,2})\) /g)].map((m) => Number(m[1]));
+    assert.deepEqual(marks, marks.map((_, i) => i + 1), `Pasal ${number}`);
+  }
 });

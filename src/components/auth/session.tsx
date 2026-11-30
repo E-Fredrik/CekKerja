@@ -46,7 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await browserSupabase()?.auth.signOut();
+    await browserSupabase()?.auth.signOut({ scope: "local" });
     setUser(null);
     router.push("/");
     router.refresh();

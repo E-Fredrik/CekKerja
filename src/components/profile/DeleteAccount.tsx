@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useSession } from "@/components/auth/session.tsx";
 import { postAccount } from "@/components/profile/post-account.ts";
 import { Button } from "@/components/ui/Button.tsx";
+import { Checkbox } from "@/components/ui/Checkbox.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
@@ -48,7 +49,7 @@ export function DeleteAccount() {
         <form onSubmit={submit} className="flex w-full flex-col gap-4">
           <Field type="password" autoComplete="current-password" label={t.profile.password.current} value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
           <label className="flex cursor-pointer items-start gap-3 text-callout text-ink">
-            <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-sign-blue" />
+            <Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
             {d.confirm}
           </label>
           {error && <Notice variant="error">{messages[error] ?? messages.unknown}</Notice>}

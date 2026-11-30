@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
-import { Notice } from "@/components/ui/Notice.tsx";
+import { CheckError } from "@/components/ui/CheckError.tsx";
 import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
@@ -28,18 +28,25 @@ export default function LowonganPage() {
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [portfolio, setPortfolio] = useState<File | null>(null);
+  const [adFile, setAdFile] = useState<File | null>(null);
   const pending = state.status === "pending";
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    run({ text: text.trim() || undefined, url: url.trim() || undefined, lang, mode: "fast" });
+    const fields = { text: text.trim(), url: url.trim(), lang, mode: "fast" };
+    if (!adFile) return run(fields);
+    const form = new FormData();
+    for (const [key, value] of Object.entries(fields)) if (value) form.append(key, value);
+    form.append("file", adFile);
+    run(form);
   }
 
   function startOver() {
     setText("");
     setUrl("");
     setPortfolio(null);
+    setAdFile(null);
     reset();
     titleRef.current?.focus();
   }
@@ -79,14 +86,19 @@ export default function LowonganPage() {
                 disabled={pending}
               />
               <fieldset className="flex flex-col gap-2" disabled={pending}>
+                <legend className="pb-1 text-[16px] font-[600] text-ink">{t.lowongan.fileLabel}</legend>
+                <p className="text-callout text-ink-soft">{t.lowongan.fileHint}</p>
+                <FileDrop onFile={setAdFile} disabled={pending} />
+              </fieldset>
+              <fieldset className="flex flex-col gap-2" disabled={pending}>
                 <legend className="pb-1 text-[16px] font-[600] text-ink">{t.lowongan.portfolioLabel}</legend>
                 <p className="text-callout text-ink-soft">{t.lowongan.portfolioHint}</p>
                 <FileDrop onFile={setPortfolio} disabled={pending} />
               </fieldset>
             </div>
-            {state.status === "error" && <Notice variant="error">{state.message}</Notice>}
+            {state.status === "error" && <CheckError message={state.message} upgrade={state.upgrade} />}
             <div className="flex flex-col">
-              <Button type="submit" disabled={!text.trim() && !url.trim()} pending={pending}>
+              <Button type="submit" disabled={!text.trim() && !url.trim() && !adFile} pending={pending}>
                 {t.lowongan.submit}
               </Button>
             </div>

@@ -2,9 +2,10 @@ import { signedInUserId } from "../../../lib/cv/store.ts";
 import { supabaseConfig } from "../../../lib/db/config.ts";
 import { routeSupabase } from "../../../lib/db/server.ts";
 import { clientKey, fail } from "../../../lib/auth/account-api.ts";
-import { SignInNeeded } from "../../../lib/http.ts";
+import { SignInNeeded, readCappedText } from "../../../lib/http.ts";
 import { createRateLimiter, MAX_EMAIL_REQUEST_BYTES } from "../../../lib/mail/email-request.ts";
 import { ResultRequest } from "../../../lib/mail/result-request.ts";
+import { isUnchanged } from "../../../lib/mail/seal.ts";
 import { renderResultPdf } from "../../../lib/pdf/render.ts";
 import { pdfFileName } from "../../../lib/pdf/report.ts";
 
@@ -26,8 +27,8 @@ export async function POST(req: Request) {
 
   let body: unknown;
   try {
-    const raw = await req.text();
-    if (raw.length > MAX_EMAIL_REQUEST_BYTES) return fail("tooLarge", 413);
+    const raw = await readCappedText(req, MAX_EMAIL_REQUEST_BYTES);
+    if (raw === null) return fail("tooLarge", 413);
     body = JSON.parse(raw);
   } catch {
     return fail("invalid", 400);
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
 
   const blocked = await requireSignInIfConfigured();
   if (blocked) return blocked;
+  if (!isUnchanged(parsed.data)) return fail("changed", 400);
 
   try {
     const pdf = await renderResultPdf(parsed.data);

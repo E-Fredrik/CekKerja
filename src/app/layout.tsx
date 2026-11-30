@@ -6,6 +6,8 @@ import { LangProvider } from "@/components/ui/lang.tsx";
 import { NavBar } from "@/components/ui/NavBar.tsx";
 import Footer from "@/components/ui/Footer.tsx";
 import { TargetCursor } from "@/components/ui/TargetCursor.tsx";
+import { SITE_URL } from "@/lib/site.ts";
+import { strings } from "@/lib/i18n.ts";
 
 const overpass = Overpass({
   variable: "--font-ui",
@@ -20,7 +22,8 @@ const dela = Dela_Gothic_One({
 });
 
 export const metadata: Metadata = {
-  title: "Cek Kerja",
+  metadataBase: new URL(SITE_URL),
+  title: { default: strings.id.nav.brand, template: `%s · ${strings.id.nav.brand}` },
   description:
     "Cek lowongan, kontrak kerja, dan persiapan interview untuk mahasiswa dan fresh graduate.",
 };

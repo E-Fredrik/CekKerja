@@ -34,14 +34,14 @@ export function challengeState(challenge: Challenge, now: Date): ChallengeState 
 
 export type SendDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number };
 
-export function canSendCode(sentAt: Date[], now: Date): SendDecision {
+export function canSendCode(sentAt: Date[], now: Date, maxPerHour = MAX_SENDS_PER_HOUR): SendDecision {
   const t = now.getTime();
   const lastHour = sentAt.map((d) => d.getTime()).filter((s) => s <= t && t - s < HOUR_MS).sort((a, b) => b - a);
   if (lastHour.length > 0 && t - lastHour[0] < RESEND_GAP_MS) {
     return { allowed: false, retryAfterSeconds: Math.ceil((RESEND_GAP_MS - (t - lastHour[0])) / 1000) };
   }
-  if (lastHour.length >= MAX_SENDS_PER_HOUR) {
-    const oldest = lastHour[MAX_SENDS_PER_HOUR - 1];
+  if (lastHour.length >= maxPerHour) {
+    const oldest = lastHour[maxPerHour - 1];
     return { allowed: false, retryAfterSeconds: Math.ceil((HOUR_MS - (t - oldest)) / 1000) };
   }
   return { allowed: true };

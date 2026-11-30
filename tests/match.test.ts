@@ -4,7 +4,7 @@ import type { generateJson } from "../src/lib/ai/gemini.ts";
 import type { CvProfile } from "../src/lib/cv/profile.ts";
 import { BadRequest } from "../src/lib/http.ts";
 import { strings } from "../src/lib/i18n.ts";
-import { MAX_AD_CHARS, MAX_REASONS, MAX_REQUIREMENTS, keepGroundedRequirements, matchCv, matchPrompt, matchScore, parseMatchForm, parseMatchRequest, type MatchResult } from "../src/lib/match/match.ts";
+import { MAX_AD_CHARS, MAX_REASONS, MAX_REQUIREMENTS, isEvidenceIn, keepGroundedRequirements, matchCv, matchPrompt, matchScore, parseMatchForm, parseMatchRequest, type MatchResult } from "../src/lib/match/match.ts";
 
 const AD = "Dicari Staf Admin. Syarat: menguasai Microsoft Excel, lulusan S1 Akuntansi, pengalaman 1 tahun di bidang administrasi, bisa berbahasa Inggris.";
 
@@ -157,4 +157,15 @@ test("matchCv stops when there is no CV and nothing readable in the portfolio", 
   const about = { bio: "", school: "", city: "", interests: [], targetRoles: [], links: ["https://down.example"] };
   const fetch = async () => Promise.reject(new Error("down"));
   await assert.rejects(matchCv({ adText: AD, about, lang: "en", mode: "fast" }, { fetch }), BadRequest);
+});
+
+test("evidence must be a whole word or phrase from the CV, so a one-letter quote cannot raise the score", () => {
+  const lines = ["python", "c", "led a team of 5"];
+  assert.equal(isEvidenceIn(lines, "a"), false);
+  assert.equal(isEvidenceIn(lines, "pyth"), false);
+  assert.equal(isEvidenceIn(lines, "C"), true);
+  assert.equal(isEvidenceIn(lines, "team of 5"), true);
+  assert.equal(isEvidenceIn(lines, "  "), false);
+  assert.equal(isEvidenceIn(["s1 teknik informatika", "built an ai chatbot in go"], "S1"), true);
+  assert.equal(isEvidenceIn(["s1 teknik informatika", "built an ai chatbot in go"], "Go"), true);
 });

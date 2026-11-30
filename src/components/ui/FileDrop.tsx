@@ -23,11 +23,11 @@ export function FileDrop({ onFile, disabled = false }: FileDropProps) {
   const [dragging, setDragging] = useState(false);
   const [selected, setSelected] = useState<File | null>(null);
   const dropRef = useRef<HTMLButtonElement>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"errorType" | "errorSize" | null>(null);
 
-  function validate(file: File): string | null {
-    if (!ACCEPTED_TYPES.includes(file.type)) return t.fileDrop.errorType;
-    if (file.size > MAX_BYTES) return t.fileDrop.errorSize;
+  function validate(file: File): "errorType" | "errorSize" | null {
+    if (!ACCEPTED_TYPES.includes(file.type)) return "errorType";
+    if (file.size > MAX_BYTES) return "errorSize";
     return null;
   }
 
@@ -138,13 +138,13 @@ export function FileDrop({ onFile, disabled = false }: FileDropProps) {
       />
 
       {error && (
-        <p className="flex items-center gap-1.5 text-callout font-[600] text-stop-text">
+        <p role="alert" className="flex items-center gap-1.5 text-callout font-[600] text-stop-text">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
             <circle cx="8" cy="8" r="7" stroke="var(--stop)" strokeWidth="1.5" fill="var(--stop-wash)" />
             <line x1="8" y1="4.5" x2="8" y2="8.5" stroke="var(--stop)" strokeWidth="1.5" strokeLinecap="round" />
             <circle cx="8" cy="11" r="0.75" fill="var(--stop)" />
           </svg>
-          {error}
+          {t.fileDrop[error]}
         </p>
       )}
     </div>
