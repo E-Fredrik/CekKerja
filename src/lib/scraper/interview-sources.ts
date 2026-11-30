@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { generateJson } from "../ai/gemini.ts";
-import { extractQuestions, loadPage } from "./extract.ts";
+import { extractQuestions, findAnchors, loadPage } from "./extract.ts";
 import { type FetchedPage } from "./fetch-page.ts";
 import { readPage } from "./scrapling.ts";
 import { isBlockedSite, isLinkedInHost, isLinkedInJobUrl } from "./site-rules.ts";
@@ -46,8 +46,8 @@ export function companyLinks(page: FetchedPage, max = MAX_COMPANY_LINKS): string
   const base = new URL(page.url);
   const links = new Set<string>();
   const $ = loadPage(page.html);
-  $("a[href]").slice(0, MAX_ANCHORS_READ).each((_, a) => {
-    if (links.size >= max) return false;
+  findAnchors($, MAX_ANCHORS_READ).forEach((a) => {
+    if (links.size >= max) return;
     try {
       const url = new URL($(a).attr("href") ?? "", base);
       url.hash = "";
