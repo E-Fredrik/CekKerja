@@ -52,7 +52,7 @@ export async function POST(incoming: Request, { params }: { params: Promise<{ ki
 
       const result = await response.json();
       try {
-        await saveHistory(db, userId, historyEntry(kind.data, result));
+        await saveHistory(db, userId, historyEntry(kind.data, result), result);
       } catch {
         console.warn(`Check history not saved for a ${kind.data} check`);
       }

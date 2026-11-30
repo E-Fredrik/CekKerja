@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { Verdict } from "../ai/schemas.ts";
+import { SEALED_SHAPES } from "../mail/result-request.ts";
 
 const TABLE = "check_history";
 const PAGE_SIZE = 20;
@@ -18,6 +19,18 @@ const entrySchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("contract"), summary, counts }),
   z.object({ kind: z.literal("interview"), ...employer, questionCount: count }),
 ]);
+
+const detailSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("ad"), result: SEALED_SHAPES.ad }),
+  z.object({ kind: z.literal("contract"), result: SEALED_SHAPES.contract }),
+  z.object({ kind: z.literal("interview"), result: SEALED_SHAPES.interview }),
+]);
+
+export type HistoryDetail = z.infer<typeof detailSchema>;
+
+export function historyDetail(kind: unknown, result: unknown): HistoryDetail | null {
+  return detailSchema.safeParse({ kind, result }).data ?? null;
+}
 
 export const historyCursor = z.object({
   id: z.uuid(),
@@ -60,9 +73,19 @@ export function historyEntry(kind: HistoryKind, result: unknown): Entry {
   }
 }
 
-export async function saveHistory(db: SupabaseClient, userId: string, entry: Entry) {
-  const { error } = await db.from(TABLE).insert({ user_id: userId, entry });
+export async function saveHistory(db: SupabaseClient, userId: string, entry: Entry, result: unknown) {
+  const row = { user_id: userId, entry };
+  const detail = historyDetail(entry.kind, result)?.result;
+  if (detail && !(await db.from(TABLE).insert({ ...row, detail })).error) return;
+  const { error } = await db.from(TABLE).insert(row);
   if (error) throw new Error("Could not save check history");
+}
+
+export async function loadHistoryDetail(db: SupabaseClient, userId: string, id: string): Promise<HistoryDetail | null> {
+  const { data, error } = await db.from(TABLE).select("entry, detail").eq("user_id", userId).eq("id", id).maybeSingle();
+  if (error?.code === "42703") return null;
+  if (error) throw new Error("Could not load check details");
+  return data ? historyDetail(data.entry?.kind, data.detail) : null;
 }
 
 export async function loadHistory(db: SupabaseClient, userId: string, before?: Cursor): Promise<HistoryPage> {

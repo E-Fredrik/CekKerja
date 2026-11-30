@@ -110,7 +110,7 @@ function Result({ check, file, onAgain }: { check: ContractCheck; file: File | n
   const { t } = useLang();
   const fileName = file?.name ?? "";
   const { document: reviewed, ...exported } = check;
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   const clauses = check.clauses
@@ -127,9 +127,13 @@ function Result({ check, file, onAgain }: { check: ContractCheck; file: File | n
   }[check.contractType];
 
   async function copy() {
-    await navigator.clipboard.writeText(check.negotiationMessage);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(check.negotiationMessage);
+      setCopied(true);
+      setTimeout(() => setCopied(null), 2000);
+    } catch {
+      setCopied(false);
+    }
   }
 
   return (
@@ -182,13 +186,16 @@ function Result({ check, file, onAgain }: { check: ContractCheck; file: File | n
 
       <div className="flex flex-wrap gap-3">
         {check.negotiationMessage && (
-          <Button onClick={copy} aria-live="polite">
-            {copied ? t.kontrak.copied : t.kontrak.copy}
+          <Button onClick={copy}>
+            {t.kontrak.copy}
           </Button>
         )}
         <Button variant="secondary" onClick={onAgain}>
           {t.kontrak.again}
         </Button>
+        <span role="status" className="self-center text-callout text-ink-soft">
+          {copied === null ? "" : copied ? t.kontrak.copied : t.lowongan.copyFailed}
+        </span>
       </div>
       </div>
       </div>

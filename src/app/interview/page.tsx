@@ -17,6 +17,7 @@ import { useCheck } from "@/components/ui/useCheck.ts";
 import { useSession } from "@/components/auth/session.tsx";
 import { MAX_PROFILE_CHARS } from "@/lib/profile/limits.ts";
 import { aboutText } from "@/lib/profile/about.ts";
+import { CvDialog } from "@/components/profile/CvDialog.tsx";
 import { useCvProfile } from "@/components/profile/cv-store.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
 import { useFreePlan } from "@/components/ui/useFreePlan.ts";
@@ -43,7 +44,7 @@ export default function InterviewPage() {
   const [mode, setMode] = useState<Mode>("fast");
   const free = useFreePlan();
   const [portfolioFile, setPortfolioFile] = useState<File | null>(null);
-  const { cv, signedIn, loadFailed, loading: cvLoading } = useCvProfile();
+  const { cv, signedIn, loadFailed, loading: cvLoading, saveCv } = useCvProfile();
   const { user } = useSession();
   const about = user?.about;
   const pending = state.status === "pending";
@@ -116,15 +117,18 @@ export default function InterviewPage() {
               </>
             ) : loadFailed ? (
               t.profile.cvLoadFailed
+            ) : signedIn ? (
+              t.interview.cvMissing
             ) : (
               <>
-                {signedIn ? t.interview.cvMissing : t.interview.cvSignIn}{" "}
-                <Link href={signedIn ? "/profil" : "/masuk"} className={LINK}>
-                  {signedIn ? t.interview.toProfile : t.interview.toSignIn}
+                {t.interview.cvSignIn}{" "}
+                <Link href="/masuk" className={LINK}>
+                  {t.interview.toSignIn}
                 </Link>
               </>
             )}
           </p>
+          {signedIn && !cvLoading && !cv && !loadFailed && <CvDialog onSaved={saveCv} disabled={pending} />}
           <fieldset className="flex flex-col gap-3" disabled={pending}>
             <legend className="text-headline text-ink mb-1">{t.interview.portfolioTitle}</legend>
             <p className="text-callout text-ink-soft">{t.interview.portfolioHint}</p>

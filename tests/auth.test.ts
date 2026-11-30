@@ -14,7 +14,8 @@ import {
 } from "../src/lib/auth/sign-in-code.ts";
 import { supabaseConfig } from "../src/lib/db/config.ts";
 import { MIN_SIGNUP_STRENGTH, isCommonPassword, passwordStrength } from "../src/lib/auth/password-strength.ts";
-import { historyCursor, historyEntry } from "../src/lib/db/history.ts";
+import { historyCursor, historyDetail, historyEntry, loadHistoryDetail, saveHistory } from "../src/lib/db/history.ts";
+import { isUnchanged, sealed } from "../src/lib/mail/seal.ts";
 
 test("check history requires sign-in", () => {
   assert.equal(isProtectedPath("/riwayat"), true);
@@ -349,4 +350,50 @@ test("sign up refuses passwords longer than 72 bytes and waits read in minutes",
   assert.equal(waitDuration(2712, units), "46 min");
   assert.equal(waitDuration(1, { seconds: "{n} second|{n} seconds", minutes: "{n} minute|{n} minutes" }), "1 second");
   assert.equal(waitDuration(45, { seconds: "{n} second|{n} seconds", minutes: "{n} minute|{n} minutes" }), "45 seconds");
+});
+
+test("check history details keep only the exportable result and refuse the wrong shape", () => {
+  const result = {
+    contractType: "PKWT", summary: "Check the probation clause", seal: "abc", document: { pages: [] },
+    clauses: [{ title: "Probation", text: "Clause text", verdict: "red", ruleId: "probation", explanation: "Why", citations: [] }],
+  };
+  const detail = historyDetail("contract", result);
+  assert.ok(detail);
+  assert.equal("document" in detail.result, false);
+  assert.equal(detail.result.seal, "abc");
+  assert.equal("citations" in (detail.result as { clauses: object[] }).clauses[0], false);
+  assert.equal(historyDetail("ad", result), null);
+  assert.equal(historyDetail("contract", null), null);
+  assert.equal(historyDetail("other", result), null);
+});
+
+test("a check is still saved when the details column is missing", async () => {
+  const rows: object[] = [];
+  const db = { from: () => ({ insert: async (row: object) => {
+    rows.push(row);
+    return { error: "detail" in row ? { message: "column does not exist" } : null };
+  } }) } as unknown as Parameters<typeof saveHistory>[0];
+  const entry = { kind: "interview" as const, role: "Analyst", company: "Example", questionCount: 0 };
+  await saveHistory(db, "user", entry, { role: "Analyst", company: "Example", candidateSnapshot: "", questions: [] });
+  assert.equal(rows.length, 2);
+  assert.equal("detail" in rows[1], false);
+});
+
+test("a stored check result still passes the export seal after the database reorders its keys", () => {
+  const result = {
+    contractType: "PKWT", summary: "Summary",
+    clauses: [{ title: "Pay", text: "Clause", verdict: "green" as const, ruleId: "other", explanation: "Fine", source: null }],
+    numberChecks: [{ ruleId: "minimum-wage", verdict: "red" as const, found: 1, limit: 2 }],
+  };
+  const stored = historyDetail("contract", sealed("contract", result, "secret"))!.result;
+  const reordered = JSON.parse(JSON.stringify(stored, (_key, value) =>
+    value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).reverse()) : value));
+  const reread = historyDetail("contract", reordered)!;
+  assert.equal(isUnchanged({ ...reread, lang: "id" } as Parameters<typeof isUnchanged>[0], "secret"), true);
+});
+
+test("check details read as empty before the database has the details column", async () => {
+  const query = { eq: () => query, maybeSingle: async () => ({ data: null, error: { code: "42703" } }) };
+  const db = { from: () => ({ select: () => query }) } as unknown as Parameters<typeof loadHistoryDetail>[0];
+  assert.equal(await loadHistoryDetail(db, "user", "f572d8e1-7c1a-4e35-90f8-d4716ac8144e"), null);
 });

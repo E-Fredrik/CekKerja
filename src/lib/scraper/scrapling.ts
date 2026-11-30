@@ -1,19 +1,23 @@
 import { execFile } from "node:child_process";
 import path from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { z } from "zod";
-import { ScrapeError } from "./errors.ts";
+import { ScrapeError, statusError } from "./errors.ts";
 import { cleanLines, htmlToText } from "./extract.ts";
 import { assertReadable, fetchPage, PAGE_TYPES, TIMEOUT_MS, type FetchedPage, type FetchOptions } from "./fetch-page.ts";
+import { isLinkedInJobUrl } from "./site-rules.ts";
 import { checkUrl } from "./url-guard.ts";
 
 export const SCRIPT_PATH = path.join(process.cwd(), "scripts", "scrapling_fetch.py");
 export const PYTHON_STARTUP_MS = 4_000;
 export const MAX_OUTPUT_BYTES = 6 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
+const RETRY_DELAYS_MS = [1_500, 3_000];
+const THROTTLE_STATUSES = new Set([429, 999]);
 
 export type Runner = (python: string, args: string[], options: { timeout: number; maxBuffer: number }) => Promise<string>;
 
-export type ScraplingOptions = FetchOptions & { python?: string; run?: Runner };
+export type ScraplingOptions = FetchOptions & { python?: string; run?: Runner; sleep?: (ms: number) => Promise<unknown> };
 
 export class ScraplingUnavailable extends Error {}
 
@@ -50,7 +54,7 @@ export function parseScraplingOutput(stdout: string): ScraplingOutput {
 }
 
 function toPage(url: URL, out: Extract<ScraplingOutput, { html: string }>): FetchedPage {
-  if (out.status < 200 || out.status >= 300) throw new ScrapeError("http_error", `The page answered with status ${out.status}`);
+  if (out.status < 200 || out.status >= 300) throw statusError(out.status);
   const mime = out.contentType.split(";")[0].trim().toLowerCase();
   if (!PAGE_TYPES.has(mime)) throw new ScrapeError("not_html", "The link is not a web page");
   const plain = mime === "text/plain";
@@ -83,11 +87,28 @@ export async function readWithScrapling(input: string, options: ScraplingOptions
   throw new ScrapeError("too_many_redirects", "The page redirected too many times");
 }
 
-export async function readPage(input: string, options: ScraplingOptions = {}): Promise<FetchedPage> {
+async function readOnce(input: string, options: ScraplingOptions): Promise<FetchedPage> {
   try {
     return await readWithScrapling(input, options);
   } catch (error) {
     if (error instanceof ScrapeError) throw error;
     return fetchPage(input, options);
+  }
+}
+
+const isThrottledLinkedIn = (input: string, error: unknown): error is ScrapeError =>
+  error instanceof ScrapeError && THROTTLE_STATUSES.has(error.status ?? 0) && isLinkedInJobUrl(checkUrl(input));
+
+export async function readPage(input: string, options: ScraplingOptions = {}): Promise<FetchedPage> {
+  const sleep = options.sleep ?? setTimeout;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await readOnce(input, options);
+    } catch (error) {
+      const delay = RETRY_DELAYS_MS[attempt];
+      if (delay === undefined || !isThrottledLinkedIn(input, error)) throw error;
+      console.warn(`LinkedIn throttled a job ad read with status ${error.status}, retrying`);
+      await sleep(delay);
+    }
   }
 }

@@ -4,7 +4,7 @@ import { ScrapeError, type ScrapeErrorCode } from "../src/lib/scraper/errors.ts"
 import { assertPublicHost, checkUrl, isBlockedAddress } from "../src/lib/scraper/url-guard.ts";
 import { extractQuestions, htmlToText } from "../src/lib/scraper/extract.ts";
 import { isAllowedByRobots, matchesPattern } from "../src/lib/scraper/robots.ts";
-import { TIMEOUT_MS, USER_AGENT, decompressed, fetchPage, type Fetcher } from "../src/lib/scraper/fetch-page.ts";
+import { TIMEOUT_MS, USER_AGENT, decompressed, fetchPage, pinnedFetch, type Fetcher } from "../src/lib/scraper/fetch-page.ts";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { brotliCompressSync, deflateSync, gzipSync } from "node:zlib";
@@ -863,4 +863,79 @@ test("a compressed page is unpacked before it is read, and a plain one is left a
   for (const [encoding, bytes] of Object.entries(packed)) {
     assert.equal((await buffer(decompressed(Readable.from([bytes]), encoding))).toString(), page);
   }
+});
+
+test("a status outside the HTTP range is refused instead of crashing the server", async () => {
+  const { createServer } = await import("node:http");
+  const server = createServer((_req, res) => {
+    res.statusCode = 999;
+    res.end("blocked");
+  }).listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const { port } = server.address() as { port: number };
+  try {
+    await assert.rejects(pinnedFetch(async () => ["93.184.215.14"])(new URL(`http://127.0.0.1:${port}/`), {}), hasCode("site_blocked"));
+  } finally {
+    server.close();
+  }
+});
+
+test("a throttled LinkedIn job ad is retried twice with a pause, other pages are not", async () => {
+  const job = "https://www.linkedin.com/jobs/view/123";
+  const answers = (statuses: number[]) => {
+    const waits: number[] = [];
+    let calls = 0;
+    const run = async () => {
+      const status = statuses[calls++];
+      return JSON.stringify({ url: job, status, contentType: "text/html", html: "<p>Job ad</p>" });
+    };
+    return { waits, calls: () => calls, options: { python: "py", run, lookup: publicLookup, sleep: async (ms: number) => void waits.push(ms) } };
+  };
+  const third = answers([429, 999, 200]);
+  assert.equal((await readPage(job, third.options)).text, "Job ad");
+  assert.deepEqual(third.waits, [1500, 3000]);
+  const always = answers([429, 429, 429, 200]);
+  await assert.rejects(readPage(job, always.options), hasCode("site_blocked"));
+  assert.equal(always.calls(), 3);
+  const gone = answers([404, 200]);
+  await assert.rejects(readPage(job, gone.options), hasCode("http_error"));
+  assert.equal(gone.calls(), 1);
+  const other = answers([429, 200]);
+  const fetcher = async () => new Response("", { status: 404 });
+  await assert.rejects(readPage("https://a.example.com/job", { ...other.options, fetch: fetcher }), hasCode("site_blocked"));
+  assert.equal(other.calls(), 1);
+});
+
+test("a site that blocks automated reading is reported as blocked", async () => {
+  const fetcher = async (url: URL) => new Response("", { status: url.pathname === "/robots.txt" ? 404 : 403 });
+  await assert.rejects(fetchPage("https://a.example.com/job", { fetch: fetcher, lookup: publicLookup }), hasCode("site_blocked"));
+});
+
+const screenshot = () => new File(["png"], "ad.png", { type: "image/png" });
+const readsFile = (lines: string[]) => {
+  let calls = 0;
+  const generate = (async () => (calls++, { lines })) as unknown as typeof generateJson;
+  return { generate, calls: () => calls };
+};
+const noFetch = async () => {
+  throw new Error("the link must not be read");
+};
+
+test("an uploaded job ad file is read instead of the link, and typed text wins over the file", async () => {
+  const ai = readsFile(["Dicari staf admin untuk kantor di Surabaya.", "Maksimal usia 25 tahun."]);
+  const request = parseAdRequest({ file: screenshot(), url: "https://blocked.example.com/job" });
+  const ad = await readAd(request, noFetch, ai.generate);
+  assert.equal(ad.text, "Dicari staf admin untuk kantor di Surabaya.\nMaksimal usia 25 tahun.");
+  assert.equal(ad.sourceUrl, null);
+  const typed = await readAd(parseAdRequest({ file: screenshot(), text: "Dicari staf gudang, kirim lamaran sekarang." }), noFetch, ai.generate);
+  assert.equal(typed.text, "Dicari staf gudang, kirim lamaran sekarang.");
+  assert.equal(ai.calls(), 1);
+});
+
+test("a job ad file with no readable ad, a wrong type or an empty file is refused", async () => {
+  await assert.rejects(readAd(parseAdRequest({ file: screenshot() }), noFetch, readsFile([]).generate), (e: BadRequest) => e.code === "adTooShort");
+  assert.throws(() => parseAdRequest({ file: new File(["x"], "ad.exe", { type: "application/x-msdownload" }) }), (e: BadRequest) => e.code === "fileType");
+  assert.throws(() => parseAdRequest({ file: new File([], "ad.png", { type: "image/png" }) }), (e: BadRequest) => e.code === "fileEmpty");
+  assert.throws(() => parseAdRequest({ file: "not a file" }), (e: BadRequest) => e.code === "fileMissing");
+  assert.throws(() => parseAdRequest({}), BadRequest);
 });

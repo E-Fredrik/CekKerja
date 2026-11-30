@@ -3,7 +3,7 @@
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
 import { FolderArt } from "@/components/ui/art.tsx";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useSession } from "@/components/auth/session.tsx";
 import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
@@ -11,6 +11,7 @@ import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { plural } from "@/lib/i18n.ts";
 import type { HistoryPage, HistoryRow } from "@/lib/db/history.ts";
+import { HistoryDetailView } from "./history-detail.tsx";
 
 type Cursor = HistoryPage["next"];
 const verdicts = ["red", "yellow", "green"] as const;
@@ -124,6 +125,8 @@ function HistoryList() {
 function HistoryItem({ row }: { row: HistoryRow }) {
   const { lang, t } = useLang();
   const { entry } = row;
+  const [open, setOpen] = useState(false);
+  const detailId = useId();
   const title = { ad: t.nav.lowongan, contract: t.nav.kontrak, interview: t.nav.interview }[entry.kind];
   const employer = "role" in entry ? [entry.role, entry.company].filter(Boolean).join(" · ") : "";
   const date = new Intl.DateTimeFormat(lang === "id" ? "id-ID" : "en-GB", {
@@ -132,26 +135,41 @@ function HistoryItem({ row }: { row: HistoryRow }) {
   }).format(new Date(row.created_at));
 
   return (
-    <li className="panel relative flex flex-col gap-2 p-5">
+    <li className="relative flex flex-col gap-4">
       <span aria-hidden="true" className="absolute top-6 -left-[2.15rem] size-4 rotate-45 border-[3px] border-edge bg-spot sm:-left-[2.65rem]" />
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-headline text-ink">{title}</h2>
-        <time dateTime={row.created_at} className="text-footnote text-ink-soft">{date}</time>
+      <div className="panel relative flex flex-col gap-2 p-5 has-[button:hover]:bg-surface-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="text-headline text-ink">{title}</h2>
+          <time dateTime={row.created_at} className="text-footnote text-ink-soft">{date}</time>
+        </div>
+        {employer && <p className="break-words text-callout text-ink-soft">{employer}</p>}
+        {"summary" in entry && <p className="break-words text-body text-ink">{entry.summary}</p>}
+        {entry.kind === "interview" ? (
+          <p className="text-callout text-ink-soft">{plural(t.history.questions, entry.questionCount).replace("{count}", String(entry.questionCount))}</p>
+        ) : (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-footnote text-ink-soft">
+            {verdicts.map((verdict) => (
+              <li key={verdict} className="flex items-center gap-1">
+                <VerdictSign verdict={verdict} size={16} />
+                {entry.counts[verdict]} {t.verdict[verdict]}
+              </li>
+            ))}
+          </ul>
+        )}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={detailId}
+          onClick={() => setOpen(!open)}
+          className="cursor-pointer self-start text-callout font-[800] text-sign-blue underline underline-offset-4 after:absolute after:inset-0 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sign-blue"
+        >
+          {open ? t.history.hide : t.history.show}
+          <span className="sr-only"> {title}, {date}</span>
+        </button>
       </div>
-      {employer && <p className="break-words text-callout text-ink-soft">{employer}</p>}
-      {"summary" in entry && <p className="break-words text-body text-ink">{entry.summary}</p>}
-      {entry.kind === "interview" ? (
-        <p className="text-callout text-ink-soft">{plural(t.history.questions, entry.questionCount).replace("{count}", String(entry.questionCount))}</p>
-      ) : (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-footnote text-ink-soft">
-          {verdicts.map((verdict) => (
-            <li key={verdict} className="flex items-center gap-1">
-              <VerdictSign verdict={verdict} size={16} />
-              {entry.counts[verdict]} {t.verdict[verdict]}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div id={detailId} hidden={!open}>
+        {open && <HistoryDetailView id={row.id} />}
+      </div>
     </li>
   );
 }

@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useEmailCheck } from "@/components/auth/useEmailCheck.ts";
 import { PasswordStrength } from "@/components/auth/PasswordStrength.tsx";
 import { Button } from "@/components/ui/Button.tsx";
+import { Checkbox } from "@/components/ui/Checkbox.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
@@ -240,11 +241,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             value={input.email}
             onChange={(e) => update("email", e.target.value)}
             error={message("email") ?? (checksEmail && emailStatus === "taken" ? a.serverErrors.emailTaken : undefined)}
+            success={checksEmail && !message("email") && emailStatus === "free" ? a.emailFree : undefined}
           />
         )}
 
         {checksEmail && !message("email") && (
-          <p role="status" className="text-callout text-ink-soft">
+          <p role="status" className={emailStatus === "free" ? "sr-only" : "text-callout text-ink-soft"}>
             {emailStatus === "checking" && a.emailChecking}
             {emailStatus === "free" && a.emailFree}
             {emailStatus === "taken" && (
@@ -354,20 +356,18 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
         {shows("consent") && (
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={consentId} className="flex items-start gap-3 text-callout text-ink cursor-pointer">
-              <input
+            <label htmlFor={consentId} className="flex items-start gap-3 text-callout text-ink cursor-pointer select-none">
+              <Checkbox
                 id={consentId}
-                type="checkbox"
                 checked={input.consent}
                 onChange={(e) => update("consent", e.target.checked)}
                 aria-invalid={errors.consent ? true : undefined}
                 aria-describedby={errors.consent ? `${consentId}-error` : undefined}
-                className="mt-0.5 size-5 shrink-0 accent-sign-blue cursor-pointer"
               />
-              <span>{a.consent}</span>
+              <span className="pt-0.5">{a.consent}</span>
             </label>
             {errors.consent && (
-              <div className="pl-8">
+              <div className="pl-9">
                 <FieldError id={`${consentId}-error`} message={a.errors[errors.consent]} />
               </div>
             )}

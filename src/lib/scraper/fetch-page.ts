@@ -3,7 +3,7 @@ import https from "node:https";
 import type { LookupFunction } from "node:net";
 import { Readable, pipeline, type Transform } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
-import { ScrapeError } from "./errors.ts";
+import { ScrapeError, statusError } from "./errors.ts";
 import { cleanLines, htmlToText } from "./extract.ts";
 import { DISALLOW_ALL, isAllowedByRobots } from "./robots.ts";
 import { guardSite, isLinkedInJobUrl } from "./site-rules.ts";
@@ -163,6 +163,10 @@ export function pinnedFetch(resolve: Lookup): Fetcher {
         const answer = new Headers();
         for (const [name, value] of Object.entries(res.headers)) for (const one of [value ?? []].flat()) answer.append(name, one);
         const status = res.statusCode ?? 502;
+        if (status < 200 || status > 599) {
+          res.resume();
+          return fail(statusError(status));
+        }
         const encoding = res.headers["content-encoding"];
         if (encoding) answer.delete("content-length");
         const body = NULL_BODY_STATUS.has(status) ? null : (Readable.toWeb(decompressed(res, encoding)) as ReadableStream<Uint8Array>);
@@ -210,7 +214,7 @@ export async function fetchPage(input: string, options: FetchOptions = {}): Prom
     const { response, url } = await follow(checkUrl(input), session, PAGE_ACCEPT, true);
     if (!response.ok) {
       discard(response);
-      throw new ScrapeError("http_error", `The page answered with status ${response.status}`);
+      throw statusError(response.status);
     }
     const contentType = response.headers.get("content-type") ?? "";
     const mime = contentType.split(";")[0].trim().toLowerCase();

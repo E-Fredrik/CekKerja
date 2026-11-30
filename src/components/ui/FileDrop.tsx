@@ -138,7 +138,7 @@ export function FileDrop({ onFile, disabled = false }: FileDropProps) {
       />
 
       {error && (
-        <p className="flex items-center gap-1.5 text-callout font-[600] text-stop-text">
+        <p role="alert" className="flex items-center gap-1.5 text-callout font-[600] text-stop-text">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
             <circle cx="8" cy="8" r="7" stroke="var(--stop)" strokeWidth="1.5" fill="var(--stop-wash)" />
             <line x1="8" y1="4.5" x2="8" y2="8.5" stroke="var(--stop)" strokeWidth="1.5" strokeLinecap="round" />
