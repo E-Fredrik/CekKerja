@@ -1,6 +1,7 @@
 import { GoogleGenAI, type Part } from "@google/genai";
 import { z } from "zod";
 import { deepseekJson, deepseekModels, hasDocument } from "./deepseek.ts";
+import { nimJson, nimModels } from "./nim.ts";
 
 export type Mode = "fast" | "smart";
 const FAST = "gemini-flash-lite-latest";
@@ -14,7 +15,10 @@ function ai() {
   return (client ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { timeout: TIMEOUT_MS } }));
 }
 
-export const aiProvider = () => (process.env.AI_PROVIDER?.trim().toLowerCase() === "deepseek" ? "deepseek" : "gemini");
+export function aiProvider() {
+  const name = process.env.AI_PROVIDER?.trim().toLowerCase();
+  return name === "deepseek" || name === "nim" ? name : "gemini";
+}
 
 export const AI_BUSY_MESSAGE = "The AI service is busy right now. Wait a minute and try again.";
 const RETRYABLE = new Set([429, 500, 503, 504]);
@@ -48,6 +52,7 @@ export async function generateJson<S extends z.ZodType>(
   delete jsonSchema.$schema;
   if (aiProvider() === "deepseek")
     return withRetry(async (model) => schema.parse(await deepseekJson(model, jsonSchema, system, parts, mode)), deepseekModels(mode, hasDocument(parts)));
+  if (aiProvider() === "nim") return withRetry(async (model) => schema.parse(await nimJson(model, jsonSchema, system, parts)), nimModels(mode));
   return withRetry(async (model) => {
     const res = await ai().models.generateContent({
       model,
