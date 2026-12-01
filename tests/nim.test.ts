@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { z } from "zod";
 import PDFDocument from "pdfkit";
 import { MAX_IMAGES, nimModels, pdfContent } from "../src/lib/ai/nim.ts";
-import { aiProvider, generateJson } from "../src/lib/ai/gemini.ts";
+import { aiProvider, embedTexts, generateJson } from "../src/lib/ai/gemini.ts";
 
 const VISION = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 const ULTRA = "nvidia/nemotron-3-ultra-550b-a55b";
@@ -75,4 +75,36 @@ test("pdfContent keeps text pages as text and turns blank-text pages into images
 
 test("pdfContent refuses more scanned pages than one request can hold", async () => {
   await assert.rejects(pdfContent(await pdf(Array(MAX_IMAGES + 1).fill(""))), /scanned pages/);
+});
+
+function fakeNimEmbeddings(dimensions: number) {
+  const calls: { url: string; body: { model: string; input: string[]; input_type: string } }[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    const body = JSON.parse(init.body as string);
+    calls.push({ url, body });
+    const data = body.input.map((_: string, index: number) => ({ index, embedding: Array(dimensions).fill(index) }));
+    return Response.json({ data: data.reverse() });
+  }) as typeof fetch;
+  process.env.AI_PROVIDER = "nim";
+  process.env.NVIDIA_API_KEY = "test-key";
+  return calls;
+}
+
+test("embedTexts uses NVIDIA in nim mode, in batches, in the asked order", async () => {
+  const calls = fakeNimEmbeddings(2048);
+  const texts = Array.from({ length: 51 }, (_, i) => `text ${i}`);
+  const vectors = await embedTexts(texts, "RETRIEVAL_DOCUMENT");
+  assert.equal(vectors.length, 51);
+  assert.deepEqual([vectors[0][0], vectors[49][0], vectors[50][0]], [0, 49, 0]);
+  assert.deepEqual(calls.map((c) => c.body.input.length), [50, 1]);
+  assert.equal(calls[0].url, "https://integrate.api.nvidia.com/v1/embeddings");
+  assert.equal(calls[0].body.model, "nvidia/nemotron-3.5-embed-1b");
+  assert.equal(calls[0].body.input_type, "passage");
+  await embedTexts(["q"], "RETRIEVAL_QUERY");
+  assert.equal(calls[2].body.input_type, "query");
+});
+
+test("embedTexts refuses vectors of the wrong size", async () => {
+  fakeNimEmbeddings(768);
+  await assert.rejects(embedTexts(["a"], "RETRIEVAL_QUERY"), /Embedding failed/);
 });
