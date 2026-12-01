@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   serverExternalPackages: ["pdfkit"],
+  outputFileTracingIncludes: { "/**": ["./node_modules/@napi-rs/canvas*/**", "./node_modules/pdfjs-dist/wasm/**"] },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
