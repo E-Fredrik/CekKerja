@@ -166,3 +166,26 @@ test("ingest embeds changed articles and ones missing this provider's vector", (
   assert.deepEqual(missing.stale, {});
   assert.deepEqual(ingestBatches(rows, rows, [], LAW_SEARCH.gemini.column).map((b) => b.rows.length), [0, 0]);
 });
+
+const SUSPICIOUS = {
+  "an ayat number without its closing bracket": /\(\d{1,3}(?![\d)])/,
+  "a digit read as a letter": /(?<=\d)[lIOo](?=[\d\W])|(?<=[\s(])[lI](?=\d)|Pa l|Pasc\./,
+  "a percent sign read as o/o": /o\/o/,
+  "a dot inside a word": /[a-z]\.[a-z]/,
+  "text from a page header": /PRESIDEN|REPUBLIK INDONESIA,|REIPUBUK|SK No/,
+};
+
+test("the law text has no reading errors left over from the scanned pages", () => {
+  for (const [problem, pattern] of Object.entries(SUSPICIOUS)) {
+    const found = Object.entries(law.articles).filter(([, text]) => pattern.test(text)).map(([article]) => article);
+    assert.deepEqual(found, [], `${problem} in Pasal ${found.join(", ")}`);
+  }
+});
+
+test("articles checked against the official pages read as printed", () => {
+  assert.match(law.articles["160"], /Rp6\.000\.000\.000\.000,00 \(enam triliun rupiah\)/);
+  assert.match(law.articles["23"], /Pasal 22, dikenai sanksi administratif/);
+  assert.match(law.articles["145"], /Pasal 144 ayat \(4\)/);
+  assert.match(law.articles["281"], /Pasal 116 ayat \(2\)/);
+  assert.match(law.articles["313"], /Lembaran Negara Republik Indonesia\.$/);
+});
