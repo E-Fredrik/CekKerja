@@ -10,6 +10,7 @@ const TITLES: Record<string, (t: (typeof strings)[Lang]) => string> = {
   "/daftar": (t) => t.nav.daftar,
   "/premium": (t) => t.nav.premium,
   "/lupa-sandi": (t) => t.reset.title,
+  "/privasi": (t) => t.privacy.title,
 };
 
 export function pageTitle(pathname: string, lang: Lang): string {
