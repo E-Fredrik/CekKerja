@@ -14,13 +14,13 @@ export async function GET(request: Request) {
     const detail = params.get("detail");
     if (detail !== null) {
       const id = historyCursor.shape.id.safeParse(detail);
-      if (!id.success) throw new BadRequest("Invalid history entry");
+      if (!id.success) throw new BadRequest("Invalid history entry", "badRequest");
       return Response.json({ detail: await loadHistoryDetail(db, userId, id.data) }, { headers });
     }
     const id = params.get("id");
     const created_at = params.get("before");
     const cursor = id === null && created_at === null ? undefined : historyCursor.safeParse({ id, created_at });
-    if (cursor && !cursor.success) throw new BadRequest("Invalid history cursor");
+    if (cursor && !cursor.success) throw new BadRequest("Invalid history cursor", "badRequest");
 
     return Response.json(await loadHistory(db, userId, cursor?.data), { headers });
   } catch (error) {

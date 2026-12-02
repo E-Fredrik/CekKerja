@@ -8,7 +8,9 @@ import {
   useEffect,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { strings, type Lang, type Dict } from "@/lib/i18n.ts";
+import { pageTitle } from "@/lib/page-title.ts";
 
 const STORAGE_KEY = "ck-lang";
 const DEFAULT_LANG: Lang = "id";
@@ -63,9 +65,12 @@ export function LangProvider({ children }: { children: ReactNode }) {
     setStoredLang(next);
   }, []);
 
+  const pathname = usePathname();
+
   useEffect(() => {
     document.documentElement.lang = lang;
-  }, [lang]);
+    document.title = pageTitle(pathname, lang);
+  }, [lang, pathname]);
 
   return (
     <LangContext.Provider value={{ lang, t: strings[lang], setLang }}>

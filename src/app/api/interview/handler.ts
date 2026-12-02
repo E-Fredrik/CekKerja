@@ -5,12 +5,12 @@ import { parseInterviewForm, parseInterviewRequest, prepareInterview } from "./p
 async function readInterview(req: Request) {
   if (req.headers.get("content-type")?.includes("multipart/form-data")) {
     const form = await req.formData().catch(() => {
-      throw new BadRequest("Send the interview details as a form");
+      throw new BadRequest("Send the interview details as a form", "badRequest");
     });
     return parseInterviewForm(form);
   }
   const body = await req.json().catch(() => {
-    throw new BadRequest("Send the interview details as JSON");
+    throw new BadRequest("Send the interview details as JSON", "badRequest");
   });
   return parseInterviewRequest(body);
 }

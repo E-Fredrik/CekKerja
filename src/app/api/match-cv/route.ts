@@ -9,7 +9,7 @@ export const POST = handle(async (req) => {
   const db = await routeSupabase();
   const userId = await signedInUserId(db);
   const form = await (await bufferedRequest(req)).formData().catch(() => {
-    throw new BadRequest("Send the job ad, CV and portfolio as a form");
+    throw new BadRequest("Send the job ad, CV and portfolio as a form", "badRequest");
   });
   const input = parseMatchForm(form);
   const smartAllowed = input.mode === "smart" && (await loadPlanStatus(db!, userId)).isPremium;
