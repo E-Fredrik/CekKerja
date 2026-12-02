@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { useEmailCheck } from "@/components/auth/useEmailCheck.ts";
+import { EmailField } from "@/components/auth/EmailField.tsx";
 import { PasswordStrength } from "@/components/auth/PasswordStrength.tsx";
+import { ReviewEditDialog, type ReviewField } from "@/components/auth/ReviewEditDialog.tsx";
+import { StatusPicker } from "@/components/auth/StatusPicker.tsx";
+import { useEmailCheck } from "@/components/auth/useEmailCheck.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import { Checkbox } from "@/components/ui/Checkbox.tsx";
 import { Field } from "@/components/ui/Field.tsx";
+import { FieldError } from "@/components/ui/FieldError.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { plural } from "@/lib/i18n.ts";
@@ -15,7 +19,6 @@ import { safeNextPath } from "@/lib/auth/routes.ts";
 import { apiAuthError, type AuthServerError } from "@/lib/auth/session-user.ts";
 import {
   AUTH_STEPS,
-  USER_STATUSES,
   validateStep,
   waitDuration,
   type AuthErrors,
@@ -47,30 +50,18 @@ const toServerError = (data: Record<string, unknown>): ServerError => ({
   retryAfterSeconds: typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : undefined,
 });
 
-function FieldError({ id, message }: { id: string; message: string }) {
-  return (
-    <p id={id} className="flex items-center gap-1.5 text-callout font-[600] text-stop-text">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-        <circle cx="8" cy="8" r="7" stroke="var(--stop)" strokeWidth="1.5" fill="var(--stop-wash)" />
-        <line x1="8" y1="4.5" x2="8" y2="8.5" stroke="var(--stop)" strokeWidth="1.5" strokeLinecap="round" />
-        <circle cx="8" cy="11" r="0.75" fill="var(--stop)" />
-      </svg>
-      {message}
-    </p>
-  );
-}
-
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const { t, lang } = useLang();
   const reduceMotion = useReducedMotion();
   const a = t.auth;
   const signup = mode === "signup";
   const consentId = useId();
-  const statusId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [input, setInput] = useState<AuthInput>(EMPTY);
   const [tried, setTried] = useState(false);
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [editing, setEditing] = useState<ReviewField | null>(null);
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState<ServerError | null>(null);
   const [challengeId, setChallengeId] = useState<string | null>(null);
@@ -80,8 +71,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const current = steps[step];
   const last = step === steps.length - 1;
   const shows = (key: keyof AuthInput) => current.fields.includes(key);
-  const checksEmail = signup && current.name === "email";
-  const { status: emailStatus, confirm: confirmEmail } = useEmailCheck(input.email, checksEmail);
+  const checksEmail = current.name === "email";
+  const emailCheck = useEmailCheck(input.email, checksEmail, signup ? "free" : "registered");
 
   const errors: AuthErrors = tried ? validateStep(mode, step, input) : {};
   const message = (key: keyof AuthInput) => (errors[key] ? a.errors[errors[key]] : undefined);
@@ -101,6 +92,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   }, [resendLeft]);
 
   function goTo(next: number) {
+    setDirection(next >= step ? 1 : -1);
     setTried(false);
     setServerError(null);
     setStep(next);
@@ -170,9 +162,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     }
     if (checksEmail) {
       setPending(true);
-      const found = await confirmEmail();
+      const rejected = await emailCheck.confirm();
       setPending(false);
-      if (found === "taken") {
+      if (rejected) {
         focusFirst("input[name=email]");
         return;
       }
@@ -182,14 +174,18 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     else goTo(step + 1);
   }
 
-  const stepOf = (name: (typeof steps)[number]["name"]) => steps.findIndex((s) => s.name === name);
-  const review = [
-    { label: a.email, value: input.email.trim(), step: stepOf("email") },
-    { label: a.name, value: input.name.trim(), step: stepOf("profile") },
-    { label: a.status, value: input.status ? a.statuses[input.status] : "", step: stepOf("profile") },
+  const review: { field: ReviewField; label: string; value: string }[] = [
+    { field: "email", label: a.email, value: input.email.trim() },
+    { field: "name", label: a.name, value: input.name.trim() },
+    { field: "status", label: a.status, value: input.status ? a.statuses[input.status] : "" },
   ];
 
+  function saveReviewEdit(field: ReviewField, value: string) {
+    setInput((existing) => ({ ...existing, [field]: value }));
+  }
+
   return (
+    <>
     <form ref={formRef} onSubmit={submit} noValidate className={`${SURFACE} flex flex-col gap-5 w-full`}>
       <header className="flex flex-col gap-2">
         <h1 className="text-title-1 text-ink">{signup ? a.signupTitle : a.loginTitle}</h1>
@@ -202,10 +198,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         </p>
         <ol className="flex gap-1.5" aria-hidden="true">
           {steps.map((s, i) => (
-            <li
-              key={s.name}
-              className={`h-2.5 flex-1 border-2 border-edge transition-colors duration-200 ${i <= step ? "bg-sign-blue" : "bg-surface"}`}
-            />
+            <li key={s.name} className="relative h-2.5 flex-1 overflow-hidden border-2 border-edge bg-surface">
+              <span className={`absolute inset-0 origin-left bg-sign-blue transition-transform duration-300 ease-out motion-reduce:transition-none ${i <= step ? "scale-x-100" : "scale-x-0"}`} />
+            </li>
           ))}
         </ol>
       </div>
@@ -214,7 +209,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         key={step}
         data-step
         className="flex flex-col gap-4"
-        initial={reduceMotion ? false : { opacity: 0, x: 16 }}
+        initial={reduceMotion ? false : { opacity: 0, x: direction * 16 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       >
@@ -232,31 +227,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         )}
 
         {shows("email") && (
-          <Field
-            label={a.email}
-            name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
+          <EmailField
             value={input.email}
-            onChange={(e) => update("email", e.target.value)}
-            error={message("email") ?? (checksEmail && emailStatus === "taken" ? a.serverErrors.emailTaken : undefined)}
-            success={checksEmail && !message("email") && emailStatus === "free" ? a.emailFree : undefined}
+            onChange={(value) => update("email", value)}
+            expect={signup ? "free" : "registered"}
+            status={emailCheck.status}
+            blocked={emailCheck.blocked}
+            error={message("email")}
           />
-        )}
-
-        {checksEmail && !message("email") && (
-          <p role="status" className={emailStatus === "free" ? "sr-only" : "text-callout text-ink-soft"}>
-            {emailStatus === "checking" && a.emailChecking}
-            {emailStatus === "free" && a.emailFree}
-            {emailStatus === "taken" && (
-              <>
-                <Link href="/masuk" className="font-[650] text-sign-blue underline underline-offset-4">{a.login}</Link>
-                {" · "}
-                <Link href="/lupa-sandi" className="font-[650] text-sign-blue underline underline-offset-4">{a.forgot}</Link>
-              </>
-            )}
-          </p>
         )}
 
         {shows("password") && (
@@ -303,48 +281,19 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           />
         )}
 
-        {shows("status") && (
-          <fieldset
-            role="radiogroup"
-            aria-labelledby={`${statusId}-label`}
-            className="flex flex-col gap-2"
-            aria-invalid={errors.status ? true : undefined}
-            aria-describedby={errors.status ? `${statusId}-error` : undefined}
-          >
-            <legend id={`${statusId}-label`} className="text-[16px] font-[600] text-ink pb-1.5">{a.status}</legend>
-            {USER_STATUSES.map((status) => (
-              <label
-                key={status}
-                className={`flex items-center gap-3 rounded-md border-[1.5px] px-3.5 py-3 text-body text-ink cursor-pointer transition-colors ${
-                  input.status === status ? "border-sign-blue bg-brand-wash" : "border-line-strong hover:bg-surface-2"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="status"
-                  value={status}
-                  checked={input.status === status}
-                  onChange={() => update("status", status)}
-                  className="size-5 shrink-0 accent-sign-blue cursor-pointer"
-                />
-                {a.statuses[status]}
-              </label>
-            ))}
-            {errors.status && <FieldError id={`${statusId}-error`} message={a.errors[errors.status]} />}
-          </fieldset>
-        )}
+        {shows("status") && <StatusPicker value={input.status} onChange={(value) => update("status", value)} error={message("status")} />}
 
         {current.name === "review" && (
           <>
             <p className="text-callout text-ink-soft">{a.reviewLead}</p>
             <dl className="flex flex-col rounded-md bg-surface-2 px-4">
               {review.map((row) => (
-                <div key={row.label} className="flex items-center gap-3 py-3 border-b border-line last:border-b-0">
+                <div key={row.field} className="flex items-center gap-3 py-3 border-b border-line last:border-b-0">
                   <div className="flex-1 min-w-0">
                     <dt className="text-footnote text-ink-soft">{row.label}</dt>
                     <dd className="text-body text-ink break-all">{row.value}</dd>
                   </div>
-                  <Button type="button" variant="quiet" size="small" onClick={() => goTo(row.step)}>
+                  <Button type="button" variant="quiet" size="small" onClick={() => setEditing(row.field)}>
                     {a.edit}
                     <span className="sr-only"> {row.label}</span>
                   </Button>
@@ -419,7 +368,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             {a.back}
           </Button>
         )}
-        <Button type="submit" pending={pending} disabled={(shows("consent") && !input.consent) || (checksEmail && emailStatus === "taken")}>
+        <Button type="submit" pending={pending} disabled={(shows("consent") && !input.consent) || (checksEmail && emailCheck.blocked)}>
           {last ? a.verify : signup && step === codeStep - 1 ? a.createAccount : a.next}
         </Button>
       </div>
@@ -434,5 +383,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         </Link>
       </p>
     </form>
+    {editing && <ReviewEditDialog field={editing} input={input} onSave={saveReviewEdit} onClose={() => setEditing(null)} />}
+    </>
   );
 }

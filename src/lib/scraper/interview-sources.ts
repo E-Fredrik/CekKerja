@@ -3,7 +3,7 @@ import { generateJson } from "../ai/gemini.ts";
 import { extractQuestions, findAnchors, loadPage } from "./extract.ts";
 import { type FetchedPage } from "./fetch-page.ts";
 import { readPage } from "./scrapling.ts";
-import { isBlockedSite, isLinkedInHost, isLinkedInJobUrl } from "./site-rules.ts";
+import { isBlockedSite, isLinkedInHost, isLinkedInJobUrl, isLinkedInProfileUrl } from "./site-rules.ts";
 
 export const MAX_JOB_CHARS = 20_000;
 export const MAX_COMPANY_CHARS = 8_000;
@@ -30,11 +30,13 @@ type Deps = {
   suggest?: (role: string, company: string) => Promise<string[]>;
 };
 
-export function isForbiddenSite(url: string, allowLinkedInJob = false): boolean {
+const LINKEDIN_ALLOWED = { job: isLinkedInJobUrl, profile: isLinkedInProfileUrl };
+
+export function isForbiddenSite(url: string, allowLinkedIn?: keyof typeof LINKEDIN_ALLOWED): boolean {
   try {
     const parsed = new URL(url);
     if (isBlockedSite(parsed)) return true;
-    return isLinkedInHost(parsed) && !(allowLinkedInJob && isLinkedInJobUrl(parsed));
+    return isLinkedInHost(parsed) && !(allowLinkedIn && LINKEDIN_ALLOWED[allowLinkedIn](parsed));
   } catch {
     return true;
   }
@@ -83,8 +85,8 @@ export async function collectInterviewSources(input: SourcesInput, deps: Deps = 
   const questions: SourcedQuestion[] = [];
   const seen = new Set<string>();
 
-  const read = async (url: string, allowLinkedInJob = false): Promise<FetchedPage | null> => {
-    if (isForbiddenSite(url, allowLinkedInJob)) {
+  const read = async (url: string, allowLinkedIn?: "job"): Promise<FetchedPage | null> => {
+    if (isForbiddenSite(url, allowLinkedIn)) {
       failed.push({ url, reason: "This site does not allow automated reading" });
       return null;
     }
@@ -108,7 +110,7 @@ export async function collectInterviewSources(input: SourcesInput, deps: Deps = 
     return [] as string[];
   });
 
-  const [job, home] = await Promise.all([input.jobUrl ? read(input.jobUrl, true) : null, input.companyUrl ? read(input.companyUrl) : null]);
+  const [job, home] = await Promise.all([input.jobUrl ? read(input.jobUrl, "job") : null, input.companyUrl ? read(input.companyUrl) : null]);
   const companyPages = home ? await Promise.all(companyLinks(home).map((url) => read(url))) : [];
 
   const known = new Set([input.jobUrl, input.companyUrl, job?.url, home?.url, ...companyPages.map((p) => p?.url)]);

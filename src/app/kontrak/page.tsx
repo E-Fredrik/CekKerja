@@ -101,7 +101,7 @@ export default function KontrakPage() {
         </div>
       )}
 
-      {state.status === "pending" && <Skeleton />}
+      {state.status === "pending" && <Skeleton mode={mode} />}
     </div>
   );
 }
@@ -250,9 +250,15 @@ function ClauseFinding({ clause, code }: { clause: CheckedClause; code: string }
   );
 }
 
-function Skeleton() {
+function Skeleton({ mode }: { mode: Mode }) {
+  const { t } = useLang();
   return (
-    <div className={`${SURFACE} flex flex-col gap-6`} aria-hidden="true">
+    <div className={`${SURFACE} flex flex-col gap-6`}>
+      <div role="status" className="flex flex-col gap-1">
+        <p className="text-headline text-ink">{t.mode.analyzing}</p>
+        <p className="text-callout text-ink-soft">{mode === "smart" ? t.mode.analyzingSmart : t.mode.analyzingFast}</p>
+      </div>
+      <div className="flex flex-col gap-6" aria-hidden="true">
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex gap-3 animate-pulse motion-reduce:animate-none">
           <div className="w-[26px] h-[26px] rounded-full bg-surface-2 shrink-0" />
@@ -263,6 +269,7 @@ function Skeleton() {
           </div>
         </div>
       ))}
+      </div>
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { brotliCompressSync, deflateSync, gzipSync } from "node:zlib";
 import { PYTHON_STARTUP_MS, ScraplingUnavailable, parseScraplingOutput, readPage, readWithScrapling, type Runner } from "../src/lib/scraper/scrapling.ts";
-import { guardSite, isLinkedInJobUrl } from "../src/lib/scraper/site-rules.ts";
+import { guardSite, isLinkedInJobUrl, isLinkedInProfileUrl } from "../src/lib/scraper/site-rules.ts";
 import { MAX_PUBLIC_PAGES, collectInterviewSources, companyLinks, isForbiddenSite } from "../src/lib/scraper/interview-sources.ts";
 import { MAX_AD_CHARS, analyzeAd, keepGroundedFlags, parseAdRequest, readAd } from "../src/app/api/check-ad/analyze-ad.ts";
 import { BadRequest } from "../src/lib/http.ts";
@@ -581,12 +581,12 @@ function fakeRunner(answers: Record<string, string>) {
   return { run, calls };
 }
 
-test("site rules allow only public LinkedIn job ad pages and block Glassdoor, Indeed and social media", () => {
+test("site rules allow only public LinkedIn job ad and profile pages and block Glassdoor, Indeed and social media", () => {
   for (const url of ["https://www.linkedin.com/jobs/view/4012345678", "https://id.linkedin.com/jobs/view/staf-admin-at-pt-contoh-4012345678/", "https://linkedin.com/jobs/view/123"]) {
     assert.ok(isLinkedInJobUrl(new URL(url)), url);
   }
   for (const url of [
-    "https://www.linkedin.com/in/rina",
+    "https://www.linkedin.com/in/rina/details/experience",
     "https://www.linkedin.com/jobs/search/?keywords=admin",
     "https://www.linkedin.com/jobs/view/123/apply",
     "https://www.linkedin.com/login",
@@ -595,9 +595,12 @@ test("site rules allow only public LinkedIn job ad pages and block Glassdoor, In
     "https://linkedin.evil.example/jobs/view/123",
   ]) {
     assert.equal(isLinkedInJobUrl(new URL(url)), false, url);
+    assert.equal(isLinkedInProfileUrl(new URL(url)), false, url);
     assert.throws(() => guardSite(new URL(url)), hasCode("site_not_allowed"), url);
   }
   assert.equal(guardSite(new URL("https://www.linkedin.com/jobs/view/123/?trackingId=abc&refId=x#top")).href, "https://www.linkedin.com/jobs/view/123/");
+  assert.equal(guardSite(new URL("https://www.linkedin.com/in/rina-putri/?trk=x")).href, "https://www.linkedin.com/in/rina-putri/");
+  assert.ok(isLinkedInProfileUrl(new URL("https://id.linkedin.com/in/rina-putri")));
   for (const url of ["https://www.glassdoor.co.id/x", "https://id.indeed.com/viewjob", "https://m.facebook.com/jobs", "https://x.com/a"]) {
     assert.throws(() => guardSite(new URL(url)), hasCode("site_not_allowed"), url);
   }
@@ -606,7 +609,7 @@ test("site rules allow only public LinkedIn job ad pages and block Glassdoor, In
 
 test("fetchPage refuses blocked sites and reads a LinkedIn job page without robots.txt", async () => {
   const { fetcher, calls } = fakeFetch({ "https://www.linkedin.com/jobs/view/123": html("<h1>Staf Admin</h1>") });
-  await assert.rejects(fetchPage("https://www.linkedin.com/in/rina", { fetch: fetcher, lookup: publicLookup }), hasCode("site_not_allowed"));
+  await assert.rejects(fetchPage("https://www.linkedin.com/company/contoh/people", { fetch: fetcher, lookup: publicLookup }), hasCode("site_not_allowed"));
   await assert.rejects(fetchPage("https://www.glassdoor.com/x", { fetch: fetcher, lookup: publicLookup }), hasCode("site_not_allowed"));
   assert.equal(calls.length, 0);
   const page = await fetchPage("https://www.linkedin.com/jobs/view/123?trk=x", { fetch: fetcher, lookup: publicLookup });
@@ -658,7 +661,7 @@ test("readWithScrapling stops before running the script on a disallowed, private
   });
   const options = { python: "py", run, fetch: fetcher, lookup: publicLookup };
   await assert.rejects(readWithScrapling("https://jobs.example.com/lowongan", options), hasCode("robots_disallowed"));
-  await assert.rejects(readWithScrapling("https://www.linkedin.com/in/rina", options), hasCode("site_not_allowed"));
+  await assert.rejects(readWithScrapling("https://www.linkedin.com/company/contoh/people", options), hasCode("site_not_allowed"));
   await assert.rejects(readWithScrapling("http://localhost:3000/", options), hasCode("blocked_address"));
   assert.equal(calls.length, 0);
   const open = fakeFetch({});
@@ -713,11 +716,22 @@ test("readPage keeps a definite answer from Scrapling instead of retrying with t
   assert.deepEqual(pages(), []);
 });
 
-test("interview sources may read a LinkedIn job ad link but never LinkedIn for anything else", () => {
-  assert.equal(isForbiddenSite("https://www.linkedin.com/jobs/view/123", true), false);
+test("interview sources read a LinkedIn job ad or profile only where it is allowed and never LinkedIn for anything else", () => {
+  assert.equal(isForbiddenSite("https://www.linkedin.com/jobs/view/123", "job"), false);
   assert.equal(isForbiddenSite("https://www.linkedin.com/jobs/view/123"), true);
-  assert.equal(isForbiddenSite("https://www.linkedin.com/in/rina", true), true);
-  assert.equal(isForbiddenSite("https://www.glassdoor.com/x", true), true);
+  assert.equal(isForbiddenSite("https://www.linkedin.com/in/rina", "job"), true);
+  assert.equal(isForbiddenSite("https://www.linkedin.com/in/rina", "profile"), false);
+  assert.equal(isForbiddenSite("https://www.linkedin.com/in/rina"), true);
+  assert.equal(isForbiddenSite("https://www.linkedin.com/jobs/view/123", "profile"), true);
+  assert.equal(isForbiddenSite("https://www.glassdoor.com/x", "profile"), true);
+});
+
+test("the interview request accepts only a public LinkedIn profile link and tags what was read", () => {
+  assert.equal(parseInterviewRequest({ role: "Admin", linkedinUrl: "https://www.linkedin.com/in/rina-putri" }).linkedinUrl, "https://www.linkedin.com/in/rina-putri");
+  for (const linkedinUrl of ["https://www.linkedin.com/jobs/view/123", "https://example.com/in/rina", "not a url"]) {
+    assert.throws(() => parseInterviewRequest({ role: "Admin", linkedinUrl }), /LinkedIn/, linkedinUrl);
+  }
+  assert.match(interviewParts(parseInterviewRequest({ role: "Admin" }), sourcesFixture, "", "Rina, Staf Admin"), /<linkedin>\nRina, Staf Admin\n/);
 });
 
 const SAMPLE_CV = {

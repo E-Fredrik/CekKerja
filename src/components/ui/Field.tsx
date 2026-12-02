@@ -1,6 +1,8 @@
 "use client";
 
-import { type InputHTMLAttributes, type TextareaHTMLAttributes, useId } from "react";
+import { type InputHTMLAttributes, type TextareaHTMLAttributes, useId, useState } from "react";
+import { FieldError } from "@/components/ui/FieldError.tsx";
+import { useLang } from "@/components/ui/lang.tsx";
 
 type FieldBaseProps = {
   label: string;
@@ -30,6 +32,8 @@ const TONES = {
 
 export function Field(props: FieldProps) {
   const generatedId = useId();
+  const { t } = useLang();
+  const [revealed, setRevealed] = useState(false);
 
   if (props.as === "textarea") {
     const { label, hint, error, as, id = generatedId, className = "", inputClassName = "", ...rest } = props;
@@ -62,16 +66,7 @@ export function Field(props: FieldProps) {
             {hint}
           </p>
         )}
-        {error && (
-          <p id={errorId} className="flex items-center gap-1.5 text-callout font-[600] text-stop-text">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-              <circle cx="8" cy="8" r="7" stroke="var(--stop)" strokeWidth="1.5" fill="var(--stop-wash)" />
-              <line x1="8" y1="4.5" x2="8" y2="8.5" stroke="var(--stop)" strokeWidth="1.5" strokeLinecap="round" />
-              <circle cx="8" cy="11" r="0.75" fill="var(--stop)" />
-            </svg>
-            {error}
-          </p>
-        )}
+        {error && <FieldError id={errorId} message={error} />}
       </div>
     );
   }
@@ -79,6 +74,7 @@ export function Field(props: FieldProps) {
   const { label, hint, error, success, as, id = generatedId, className = "", inputClassName = "", type = "text", ...rest } = props;
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
+  const isPassword = type === "password";
   const passed = success && !error;
   const successId = passed ? `${id}-success` : undefined;
   const describedBy = [hintId, errorId, successId].filter(Boolean).join(" ") || undefined;
@@ -88,22 +84,35 @@ export function Field(props: FieldProps) {
       <label htmlFor={id} className="text-[16px] font-[600] text-ink leading-snug">
         {label}
       </label>
-      <input
-        id={id}
-        type={type}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={[
-          "w-full bg-surface text-ink text-body rounded-md border-2",
-          "px-[14px] py-[11px] min-h-[46px] leading-snug",
-          "placeholder:text-ink-soft",
-          "focus:outline-none focus:ring-4",
-          "disabled:opacity-50 disabled:cursor-not-allowed",
-          TONES[error ? "error" : passed ? "passed" : "idle"],
-          inputClassName,
-        ].join(" ")}
-        {...rest}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          type={isPassword && revealed ? "text" : type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={[
+            "w-full bg-surface text-ink text-body rounded-md border-2",
+            "px-[14px] py-[11px] min-h-[46px] leading-snug",
+            "placeholder:text-ink-soft",
+            "focus:outline-none focus:ring-4",
+            "disabled:opacity-50 disabled:cursor-not-allowed",
+            isPassword ? "pr-12" : "",
+            TONES[error ? "error" : passed ? "passed" : "idle"],
+            inputClassName,
+          ].join(" ")}
+          {...rest}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setRevealed((shown) => !shown)}
+            aria-label={revealed ? t.field.hidePassword : t.field.showPassword}
+            className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center rounded-r-md text-ink-soft transition-colors hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-sign-blue"
+          >
+            <EyeIcon crossed={revealed} />
+          </button>
+        )}
+      </div>
       {passed && (
         <p id={successId} className="flex items-center gap-1.5 text-callout font-[600] text-go-text">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
@@ -118,16 +127,17 @@ export function Field(props: FieldProps) {
           {hint}
         </p>
       )}
-      {error && (
-        <p id={errorId} className="flex items-center gap-1.5 text-callout font-[600] text-stop-text">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-            <circle cx="8" cy="8" r="7" stroke="var(--stop)" strokeWidth="1.5" fill="var(--stop-wash)" />
-            <line x1="8" y1="4.5" x2="8" y2="8.5" stroke="var(--stop)" strokeWidth="1.5" strokeLinecap="round" />
-            <circle cx="8" cy="11" r="0.75" fill="var(--stop)" />
-          </svg>
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={errorId} message={error} />}
     </div>
+  );
+}
+
+function EyeIcon({ crossed }: { crossed: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M4 4l16 16" className="origin-center transition-[stroke-dashoffset] duration-200" strokeDasharray="23" strokeDashoffset={crossed ? 0 : 23} />
+    </svg>
   );
 }
