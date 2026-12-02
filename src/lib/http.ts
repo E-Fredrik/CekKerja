@@ -8,7 +8,7 @@ export const UPLOAD_TYPES = ["application/pdf", "image/png", "image/jpeg", "imag
 
 export type ErrorCode =
   | "fileMissing" | "fileEmpty" | "fileType" | "fileSize" | "signIn" | "busy" | "rateLimited" | "unknown"
-  | "pdfLocked" | "pdfCorrupt" | "pdfTooLong" | "noClauses" | "adTooShort" | "nothingRead" | `link_${string}`;
+  | "pdfLocked" | "pdfCorrupt" | "pdfTooLong" | "noClauses" | "adTooShort" | "badRequest" | "nothingRead" | `link_${string}`;
 
 export class BadRequest extends Error {
   code?: ErrorCode;

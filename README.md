@@ -19,10 +19,10 @@ Status is updated with every feature pull request: Not started, In progress, Don
 | Feature | What it does | Status |
 |---|---|---|
 | Cek lowongan (job ad check) | Paste a job ad or link (public LinkedIn job ads included). Flags discriminatory or exploitative requirements (age, gender, appearance, unpaid internships) with the rule they may break, a question to ask, and an inclusive rewrite. | Done |
-| Cek kontrak (contract check) | Upload a contract PDF or photo. Text PDFs come back as the original pages with red, yellow and green highlights and a note for each marked part, and every passage is checked for an answer; photos and scans get a clause list. Includes the legal basis and a polite message for HR. | In progress |
+| Cek kontrak (contract check) | Upload a contract PDF or photo. Text PDFs come back as the original pages with red, yellow and green highlights and a note for each marked part, and every passage is checked for an answer; photos and scans get a clause list. Includes the legal basis and a polite message for HR. | Done |
 | CV match | Every job ad you check is compared automatically with your CV and portfolio: why the job suits you, why it does not, which requirements you meet, what is missing, and suggestions for your application. | Done |
 | Latihan interview (interview prep) | Reads the job ad, the company site and public interview question pages, then tailors questions to the candidate's profile and CV. | Done |
-| Bilingual interface | Every page in Bahasa Indonesia and English, with a language toggle. | In progress |
+| Bilingual interface | Every page in Bahasa Indonesia and English, with a language toggle that also changes the browser tab title and the screen reader labels. | Done |
 | Web mailer | Download any result as a PDF, or email it to yourself with the PDF attached (email is Premium). | Done |
 | Accounts and history | Sign up, log in, and see past checks and interview practice with their full details. | Done |
 | Profile | Edit your details, interests and target roles, manage your CV, change your password, or delete your account. | Done |
@@ -96,6 +96,7 @@ Status is updated with every feature pull request: Not started, In progress, Don
 - Law article search follows the chosen AI provider: with NVIDIA selected it uses NVIDIA embeddings kept in their own column, and with Gemini selected it works as before.
 - Sign in and contract polish: the sign up review step edits email, name or status in a popup instead of walking back through every step; every password box has a show and hide button; sign in and forgot password say when an email has no account; the contract page says when Thorough mode may take a few minutes and shows which article is a clause's own basis and which is only related; interview prep can also read your public LinkedIn profile when you paste its link.
 - One page sign in: email and password are entered together, and the emailed code comes on the next page.
+- Language finished: the browser tab title and the top bar screen reader label now follow the language toggle, and a malformed request shows a message in the chosen language instead of English, with a test that fails when text for readers is written outside the language file.
 - Law text corrected against the official pages: about 90 reading errors from the scanned law were fixed, such as a wrong fine amount in Pasal 160, cross-references to the wrong article, broken paragraph numbers and misspelled words, and a test now fails when such errors come back.
 
 ## Contributors

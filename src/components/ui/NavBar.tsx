@@ -147,7 +147,7 @@ export function NavBar() {
           </Link>
 
           <nav
-            aria-label="Navigasi utama"
+            aria-label={t.nav.mainLabel}
             className="hidden xl:flex min-w-0 items-center gap-1"
           >
             <NavLinks links={links} pathname={pathname} size={BAR_LINK} />
@@ -180,7 +180,7 @@ export function NavBar() {
       <nav
         id="site-menu"
         hidden={!menuOpen}
-        aria-label="Navigasi utama"
+        aria-label={t.nav.mainLabel}
         className="xl:hidden border-t border-on-shell/20"
         onClick={(e) => {
           if (e.target instanceof Element && e.target.closest("a")) setMenu({ open: false, path: pathname });

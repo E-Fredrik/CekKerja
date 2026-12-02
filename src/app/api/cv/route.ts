@@ -21,7 +21,7 @@ export const POST = handle(async (req) => {
   const { db, userId } = await signedIn();
   if (!allowUpload(userId)) throw new BadRequest("Too many CV uploads. Try again in an hour.", "rateLimited");
   const form = await (await bufferedRequest(req)).formData().catch(() => {
-    throw new BadRequest("Upload the CV as a form with a file");
+    throw new BadRequest("Upload the CV as a form with a file", "badRequest");
   });
   const cv = await readCv(checkFile(form.get("file"), "CV"), langOf(form.get("lang")));
   return { cv: await storeCv(db, userId, cv) };

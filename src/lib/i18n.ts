@@ -11,6 +11,7 @@ type DictShape<T> = {
 const id = {
   nav: {
     brand: "Cek Kerja",
+    mainLabel: "Navigasi utama",
     lowongan: "Cek Lowongan",
     kontrak: "Cek Kontrak",
     interview: "Latihan Interview",
@@ -242,6 +243,7 @@ const id = {
     errorUnknown: "Terjadi kesalahan. Coba lagi.",
     toPremium: "Lihat paket Premium",
     errors: {
+      badRequest: "Permintaan tidak lengkap. Muat ulang halaman, lalu coba lagi.",
       fileMissing: "Pilih file dulu.",
       fileEmpty: "File ini kosong (0 byte). Pilih file lain.",
       signIn: "Masuk dulu, lalu coba lagi.",
@@ -674,6 +676,7 @@ export const plural = (text: string, count: number): string => text.split("|")[c
 const en: Dict = {
   nav: {
     brand: "Cek Kerja",
+    mainLabel: "Main navigation",
     lowongan: "Check Job Ad",
     kontrak: "Check Contract",
     interview: "Interview Prep",
@@ -905,6 +908,7 @@ const en: Dict = {
     errorUnknown: "An error occurred. Try again.",
     toPremium: "See the Premium plan",
     errors: {
+      badRequest: "The request was incomplete. Reload the page and try again.",
       fileMissing: "Choose a file first.",
       fileEmpty: "This file is empty (0 bytes). Choose another file.",
       signIn: "Sign in first, then try again.",
