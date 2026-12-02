@@ -1,5 +1,6 @@
 "use client";
 
+import { ReadableSites } from "@/components/ui/ReadableSites.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AdCheck, CheckedFlag } from "@/app/api/check-ad/analyze-ad.ts";
 import type { Verdict } from "@/lib/ai/schemas.ts";
@@ -85,6 +86,7 @@ export default function LowonganPage() {
                 onChange={(e) => setUrl(e.target.value)}
                 disabled={pending}
               />
+              <ReadableSites />
               <fieldset className="flex flex-col gap-2" disabled={pending}>
                 <legend className="pb-1 text-[16px] font-[600] text-ink">{t.lowongan.fileLabel}</legend>
                 <p className="text-callout text-ink-soft">{t.lowongan.fileHint}</p>
