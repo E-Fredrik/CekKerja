@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isSessionOnly, withLifetime } from "@/lib/auth/remember.ts";
 import { hasSecondFactor, isGuestOnlyPath, isProtectedPath, SIGN_IN_PATH } from "@/lib/auth/routes.ts";
 import { supabaseConfig } from "./config.ts";
 
@@ -21,13 +22,14 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   const config = supabaseConfig();
   if (!config) return response;
 
+  const sessionOnly = isSessionOnly(request.headers.get("cookie"));
   const supabase = createServerClient(config.url, config.key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, withLifetime(options, sessionOnly)));
         Object.entries(headers).forEach(([key, value]) => response.headers.set(key, value));
       },
     },

@@ -19,7 +19,7 @@ export const SignInRequest = z.discriminatedUnion("mode", [
   }),
 ]);
 
-export const VerifyRequest = z.object({ challengeId: z.uuid(), code: z.string().max(20) });
+export const VerifyRequest = z.object({ challengeId: z.uuid(), code: z.string().max(20), remember: z.boolean().default(true) });
 
 export const ResendRequest = z.object({ challengeId: z.uuid(), lang });
 
