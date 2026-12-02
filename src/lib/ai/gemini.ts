@@ -1,7 +1,7 @@
 import { GoogleGenAI, type Part } from "@google/genai";
 import { z } from "zod";
 import { deepseekJson, deepseekModels, hasDocument } from "./deepseek.ts";
-import { nimJson, nimModels } from "./nim.ts";
+import { nimEmbed, nimJson, nimModels } from "./nim.ts";
 
 export type Mode = "fast" | "smart";
 const FAST = "gemini-flash-lite-latest";
@@ -78,6 +78,7 @@ export const EMBED_DIMENSIONS = 768;
 const EMBED_BATCH = 100;
 
 export async function embedTexts(texts: string[], task: "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY"): Promise<number[][]> {
+  if (aiProvider() === "nim") return nimEmbed(texts, task === "RETRIEVAL_QUERY" ? "query" : "passage");
   const vectors: number[][] = [];
   for (let i = 0; i < texts.length; i += EMBED_BATCH) {
     const res = await ai().models.embedContent({

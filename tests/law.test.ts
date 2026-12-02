@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { addRelatedArticles, applyNumberChecks } from "../src/lib/ai/analyze.ts";
 import type { ContractResult } from "../src/lib/ai/schemas.ts";
 import { LAWS, ayatOf, citedText, citedTexts } from "../src/lib/legal/corpus.ts";
-import { MAX_RELATED, MIN_SIMILARITY, articleRows, relatedArticles } from "../src/lib/legal/retrieve.ts";
+import { LAW_SEARCH, MAX_RELATED, MIN_SIMILARITY, articleRows, ingestBatches, lawSearch, relatedArticles } from "../src/lib/legal/retrieve.ts";
 import { RULES } from "../src/lib/legal/rules.ts";
 
 const law = LAWS["uu-27-2026"];
@@ -67,6 +67,24 @@ test("relatedArticles keeps close matches and drops weak ones", async () => {
   assert.equal(close?.label, "UU 27/2026 Pasal 78");
   assert.deepEqual(calls, [["match_law_articles", { query_embedding: "[0.1,0.2]", match_count: 1 }]]);
   assert.deepEqual(await relatedArticles(["Gaji tanggal 25"], fakeDb(MIN_SIMILARITY - 0.01), embed), [null]);
+});
+
+test("law search follows the AI provider, with its own column and threshold", async () => {
+  const before = process.env.AI_PROVIDER;
+  try {
+    process.env.AI_PROVIDER = "gemini";
+    assert.equal(lawSearch(), LAW_SEARCH.gemini);
+    process.env.AI_PROVIDER = "nim";
+    assert.deepEqual([lawSearch().column, lawSearch().rpc], ["embedding_nim", "match_law_articles_nim"]);
+    const calls: unknown[] = [];
+    const [close] = await relatedArticles(["a"], fakeDb(LAW_SEARCH.nim.minSimilarity, calls), embed);
+    assert.equal(close?.label, "UU 27/2026 Pasal 78");
+    assert.equal((calls[0] as [string])[0], "match_law_articles_nim");
+    assert.deepEqual(await relatedArticles(["a"], fakeDb(LAW_SEARCH.nim.minSimilarity - 0.01), embed), [null]);
+  } finally {
+    if (before === undefined) delete process.env.AI_PROVIDER;
+    else process.env.AI_PROVIDER = before;
+  }
 });
 
 test("relatedArticles returns nothing without a database, on errors, and past the cap", async () => {
@@ -132,4 +150,19 @@ test("the law text has no known reading errors and numbers its paragraphs in ord
     const marks = [...text.matchAll(/(?:^|\n)\((\d{1,2})\) /g)].map((m) => Number(m[1]));
     assert.deepEqual(marks, marks.map((_, i) => i + 1), `Pasal ${number}`);
   }
+});
+
+test("ingest embeds changed articles and ones missing this provider's vector", () => {
+  const rows = articleRows([law]).slice(0, 4);
+  const stored = [
+    { id: rows[0].id, body: rows[0].body },
+    { id: rows[1].id, body: "old text" },
+    { id: rows[2].id, body: rows[2].body },
+  ];
+  const [changed, missing] = ingestBatches(rows, stored, [rows[2].id], LAW_SEARCH.nim.column);
+  assert.deepEqual(changed.rows.map((r) => r.id), [rows[1].id, rows[3].id]);
+  assert.deepEqual(changed.stale, { embedding: null });
+  assert.deepEqual(missing.rows.map((r) => r.id), [rows[2].id]);
+  assert.deepEqual(missing.stale, {});
+  assert.deepEqual(ingestBatches(rows, rows, [], LAW_SEARCH.gemini.column).map((b) => b.rows.length), [0, 0]);
 });
