@@ -50,6 +50,11 @@ export default function InterviewPage() {
   const about = user?.about;
   const pending = state.status === "pending";
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const waitRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (pending) waitRef.current?.scrollIntoView({ block: "nearest" });
+  }, [pending]);
 
   const set = (key: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
@@ -154,7 +159,11 @@ export default function InterviewPage() {
             <p className="text-callout text-on-shell-soft">{t.mode.hint}</p>
             {free && <CheckError message={t.check.errors.premiumRequired} upgrade />}
           </div>
-          {pending && <Notice variant="info">{t.interview.pendingHint}</Notice>}
+          {pending && (
+            <div ref={waitRef}>
+              <Notice variant="info">{t.interview.pendingHint}</Notice>
+            </div>
+          )}
           {state.status === "error" && <CheckError message={state.message} upgrade={state.upgrade} />}
           <div>
             <Button type="submit" variant="inverse" disabled={form.role.trim().length < 2 || cvLoading} pending={pending}>

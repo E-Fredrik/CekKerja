@@ -9,6 +9,7 @@ import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
 import { CheckError } from "@/components/ui/CheckError.tsx";
+import { Notice } from "@/components/ui/Notice.tsx";
 import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
@@ -32,6 +33,11 @@ export default function LowonganPage() {
   const [adFile, setAdFile] = useState<File | null>(null);
   const pending = state.status === "pending";
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const waitRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (pending) waitRef.current?.scrollIntoView({ block: "nearest" });
+  }, [pending]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -98,6 +104,11 @@ export default function LowonganPage() {
                 <FileDrop onFile={setPortfolio} disabled={pending} />
               </fieldset>
             </div>
+            {pending && (
+              <div ref={waitRef}>
+                <Notice variant="info">{t.lowongan.pendingHint}</Notice>
+              </div>
+            )}
             {state.status === "error" && <CheckError message={state.message} upgrade={state.upgrade} />}
             <div className="flex flex-col">
               <Button type="submit" disabled={!text.trim() && !url.trim() && !adFile} pending={pending}>
