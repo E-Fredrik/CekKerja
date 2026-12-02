@@ -184,6 +184,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     setInput((existing) => ({ ...existing, [field]: value }));
   }
 
+  function submitLabel(): string {
+    if (last) return a.verify;
+    if (step !== codeStep - 1) return a.next;
+    return signup ? a.createAccount : a.login;
+  }
+
   return (
     <>
     <form ref={formRef} onSubmit={submit} noValidate className={`${SURFACE} flex flex-col gap-5 w-full`}>
@@ -192,6 +198,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <p className="text-callout text-ink-soft">{signup ? a.signupLead : a.loginLead}</p>
       </header>
 
+      {signup && (
       <div className="flex flex-col gap-2">
         <p className="text-footnote text-ink-soft">
           {a.stepOf.replace("{step}", String(step + 1)).replace("{total}", String(steps.length))}
@@ -204,6 +211,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           ))}
         </ol>
       </div>
+      )}
 
       <motion.div
         key={step}
@@ -214,7 +222,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       >
         <h2 className="text-title-2 text-ink" aria-live="polite">
-          {!signup && current.name === "password" ? a.password : a.steps[current.name]}
+          {!signup && current.name === "email" ? a.login : a.steps[current.name]}
         </h2>
 
         {!shows("email") && current.name !== "review" && current.name !== "code" && (
@@ -369,7 +377,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           </Button>
         )}
         <Button type="submit" pending={pending} disabled={(shows("consent") && !input.consent) || (checksEmail && emailCheck.blocked)}>
-          {last ? a.verify : signup && step === codeStep - 1 ? a.createAccount : a.next}
+          {submitLabel()}
         </Button>
       </div>
 

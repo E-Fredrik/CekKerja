@@ -213,9 +213,10 @@ test("supabaseConfig needs both a https URL and a key", () => {
   }
 });
 
-test("signup has four steps then the code, login two then the code, covering every field the full check uses", () => {
+test("signup has four steps then the code, login one then the code, covering every field the full check uses", () => {
   assert.deepEqual(AUTH_STEPS.signup.map((s) => s.name), ["email", "password", "profile", "review", "code"]);
-  assert.deepEqual(AUTH_STEPS.login.map((s) => s.name), ["email", "password", "code"]);
+  assert.deepEqual(AUTH_STEPS.login.map((s) => s.name), ["email", "code"]);
+  assert.deepEqual(AUTH_STEPS.login[0].fields, ["email", "password"]);
   for (const mode of ["signup", "login"] as const) {
     const withCode = { ...empty, code: "" };
     const fromCodeSteps = Object.assign({}, ...AUTH_STEPS[mode].map((_, i) => validateStep(mode, i, withCode)));
@@ -232,8 +233,9 @@ test("a step only reports errors for its own fields", () => {
   assert.deepEqual(validateStep("signup", 2, onlyEmail), { name: "nameRequired", status: "statusRequired" });
   assert.deepEqual(validateStep("signup", 3, onlyEmail), { consent: "consentRequired" });
   assert.deepEqual(validateStep("signup", 1, { ...validSignup, confirmPassword: "lain12345" }), { confirmPassword: "passwordMismatch" });
-  assert.deepEqual(validateStep("login", 0, { ...onlyEmail, email: "abc" }), { email: "emailInvalid" });
-  assert.deepEqual(validateStep("login", 1, onlyEmail), { password: "passwordRequired" });
+  assert.deepEqual(validateStep("login", 0, { ...onlyEmail, password: "x", email: "abc" }), { email: "emailInvalid" });
+  assert.deepEqual(validateStep("login", 0, onlyEmail), { password: "passwordRequired" });
+  assert.deepEqual(validateStep("login", 0, { ...onlyEmail, password: "x" }), {});
 });
 
 test("a step number out of range has no errors instead of crashing", () => {
@@ -246,8 +248,8 @@ test("the code step needs exactly six digits, spaces and dashes allowed", () => 
   assert.equal(normalizeCode("123-456"), "123456");
   for (const code of ["", "12345", "1234567", "12a456", "１２３４５６", "123 45"]) assert.equal(normalizeCode(code), null, code);
   const login = { ...empty, email: "k@example.com", password: "x" };
-  assert.deepEqual(validateStep("login", 2, { ...login, code: "12" }), { code: "codeInvalid" });
-  assert.deepEqual(validateStep("login", 2, { ...login, code: "654321" }), {});
+  assert.deepEqual(validateStep("login", 1, { ...login, code: "12" }), { code: "codeInvalid" });
+  assert.deepEqual(validateStep("login", 1, { ...login, code: "654321" }), {});
   assert.equal(validateAuth("login", login).code, undefined);
 });
 
