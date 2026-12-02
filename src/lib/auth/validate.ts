@@ -83,8 +83,7 @@ export const AUTH_STEPS: Record<AuthMode, AuthStep[]> = {
     { name: "code", fields: ["code"] },
   ],
   login: [
-    { name: "email", fields: ["email"] },
-    { name: "password", fields: ["password"] },
+    { name: "email", fields: ["email", "password"] },
     { name: "code", fields: ["code"] },
   ],
 };
