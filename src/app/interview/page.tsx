@@ -1,5 +1,6 @@
 "use client";
 
+import { ReadableSites } from "@/components/ui/ReadableSites.tsx";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { InterviewPrep } from "@/app/api/interview/prepare-interview.ts";
@@ -100,6 +101,7 @@ export default function InterviewPage() {
           <Field as="textarea" label={t.interview.jobTextLabel} hint={t.interview.jobTextHint} value={form.jobText} onChange={set("jobText")} rows={6} disabled={pending} />
           <Field type="url" inputMode="url" label={t.interview.jobUrlLabel} placeholder="https://" value={form.jobUrl} onChange={set("jobUrl")} disabled={pending} />
           <Field type="url" inputMode="url" label={t.interview.companyUrlLabel} hint={t.interview.companyUrlHint} placeholder="https://" value={form.companyUrl} onChange={set("companyUrl")} disabled={pending} />
+          <ReadableSites />
           </div>
           <div className={`${SURFACE} flex flex-col gap-5`}>
           <StepTitle step={3} title={t.interview.stepYou} />
