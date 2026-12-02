@@ -66,7 +66,7 @@ export function Finding({
             {related ? t.finding.relatedArticle : t.finding.articleText}: {articles.map((a) => a.label).join("; ")}
           </summary>
           <div className="flex flex-col gap-3 pt-3">
-            {related && <p>{t.finding.relatedNote}</p>}
+            <p className={`rounded-sm px-3 py-2 font-[600] ${related ? "bg-warn-wash text-ink" : "bg-go-wash text-ink"}`}>{related ? t.finding.relatedNote : t.finding.ownArticleNote}</p>
             {articles.map((a) => (
               <div key={a.label} className="flex flex-col gap-1">
                 <p className="font-[500] text-ink">{a.label}</p>

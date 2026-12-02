@@ -5,7 +5,7 @@ import { z } from "zod";
 import { ScrapeError, statusError } from "./errors.ts";
 import { cleanLines, htmlToText } from "./extract.ts";
 import { assertReadable, fetchPage, PAGE_TYPES, TIMEOUT_MS, type FetchedPage, type FetchOptions } from "./fetch-page.ts";
-import { isLinkedInJobUrl } from "./site-rules.ts";
+import { isLinkedInPublicUrl } from "./site-rules.ts";
 import { checkUrl } from "./url-guard.ts";
 
 export const SCRIPT_PATH = path.join(process.cwd(), "scripts", "scrapling_fetch.py");
@@ -97,7 +97,7 @@ async function readOnce(input: string, options: ScraplingOptions): Promise<Fetch
 }
 
 const isThrottledLinkedIn = (input: string, error: unknown): error is ScrapeError =>
-  error instanceof ScrapeError && THROTTLE_STATUSES.has(error.status ?? 0) && isLinkedInJobUrl(checkUrl(input));
+  error instanceof ScrapeError && THROTTLE_STATUSES.has(error.status ?? 0) && isLinkedInPublicUrl(checkUrl(input));
 
 export async function readPage(input: string, options: ScraplingOptions = {}): Promise<FetchedPage> {
   const sleep = options.sleep ?? setTimeout;
@@ -107,7 +107,7 @@ export async function readPage(input: string, options: ScraplingOptions = {}): P
     } catch (error) {
       const delay = RETRY_DELAYS_MS[attempt];
       if (delay === undefined || !isThrottledLinkedIn(input, error)) throw error;
-      console.warn(`LinkedIn throttled a job ad read with status ${error.status}, retrying`);
+      console.warn(`LinkedIn throttled a read with status ${error.status}, retrying`);
       await sleep(delay);
     }
   }

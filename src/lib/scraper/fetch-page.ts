@@ -6,7 +6,7 @@ import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { ScrapeError, statusError } from "./errors.ts";
 import { cleanLines, htmlToText } from "./extract.ts";
 import { DISALLOW_ALL, isAllowedByRobots } from "./robots.ts";
-import { guardSite, isLinkedInJobUrl } from "./site-rules.ts";
+import { guardSite, isLinkedInPublicUrl } from "./site-rules.ts";
 import { assertPublicHost, checkUrl, isBlockedAddress, systemLookup, type Lookup } from "./url-guard.ts";
 
 export const BOT_NAME = "CekKerjaBot";
@@ -93,7 +93,7 @@ async function follow(start: URL, session: Session, accept: string, checkRobots:
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     url = guardSite(url);
     await untilAborted(assertPublicHost(url, session.lookup), session.signal);
-    if (checkRobots && !isLinkedInJobUrl(url)) await assertRobotsAllow(url, session);
+    if (checkRobots && !isLinkedInPublicUrl(url)) await assertRobotsAllow(url, session);
     const response = await session.fetch(url, {
       redirect: "manual",
       signal: session.signal,
@@ -200,7 +200,7 @@ export async function assertReadable(input: URL, options: FetchOptions = {}): Pr
   try {
     const url = guardSite(input);
     const addresses = await untilAborted(assertPublicHost(url, session.lookup), signal);
-    if (!isLinkedInJobUrl(url)) await assertRobotsAllow(url, session);
+    if (!isLinkedInPublicUrl(url)) await assertRobotsAllow(url, session);
     return { url, addresses };
   } catch (error) {
     throw asScrapeError(error, signal);

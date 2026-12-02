@@ -24,7 +24,7 @@ import { useFreePlan } from "@/components/ui/useFreePlan.ts";
 
 const SURFACE = "panel p-5 sm:p-7";
 
-const EMPTY = { role: "", company: "", jobText: "", jobUrl: "", companyUrl: "", profile: "", portfolioUrl: "" };
+const EMPTY = { role: "", company: "", jobText: "", jobUrl: "", companyUrl: "", profile: "", portfolioUrl: "", linkedinUrl: "" };
 
 const LINK = "text-callout font-[650] text-sign-blue underline underline-offset-4 hover:no-underline";
 
@@ -129,6 +129,7 @@ export default function InterviewPage() {
             )}
           </p>
           {signedIn && !cvLoading && !cv && !loadFailed && <CvDialog onSaved={saveCv} disabled={pending} />}
+          <Field type="url" inputMode="url" label={t.interview.linkedinLabel} hint={t.interview.linkedinHint} placeholder="https://www.linkedin.com/in/" value={form.linkedinUrl} onChange={set("linkedinUrl")} disabled={pending} />
           <fieldset className="flex flex-col gap-3" disabled={pending}>
             <legend className="text-headline text-ink mb-1">{t.interview.portfolioTitle}</legend>
             <p className="text-callout text-ink-soft">{t.interview.portfolioHint}</p>

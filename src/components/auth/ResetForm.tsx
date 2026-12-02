@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { EmailField } from "@/components/auth/EmailField.tsx";
 import { PasswordStrength } from "@/components/auth/PasswordStrength.tsx";
+import { useEmailCheck } from "@/components/auth/useEmailCheck.ts";
 import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
@@ -35,6 +37,7 @@ export function ResetForm() {
     return () => clearTimeout(timer);
   }, [wait]);
 
+  const emailCheck = useEmailCheck(input.email, !challengeId, "registered");
   const weak = newPasswordError("", input.password);
   const errors = {
     email: tried && !EMAIL_PATTERN.test(input.email.trim()) ? a.errors.emailInvalid : undefined,
@@ -79,7 +82,7 @@ export function ResetForm() {
     if (pending) return;
     setTried(true);
     if (!challengeId) {
-      if (EMAIL_PATTERN.test(input.email.trim())) await sendCode();
+      if (EMAIL_PATTERN.test(input.email.trim()) && !(await emailCheck.confirm())) await sendCode();
       return;
     }
     if (!normalizeCode(input.code) || weak || input.repeat !== input.password) return;
@@ -101,7 +104,7 @@ export function ResetForm() {
       ) : (
         <>
           {!challengeId ? (
-            <Field label={a.email} name="email" type="email" inputMode="email" autoComplete="email" value={input.email} onChange={set("email")} error={errors.email} />
+            <EmailField value={input.email} onChange={(value) => setInput((i) => ({ ...i, email: value }))} expect="registered" status={emailCheck.status} blocked={emailCheck.blocked} error={errors.email} />
           ) : (
             <>
               <input type="email" name="username" autoComplete="username" value={input.email.trim()} readOnly hidden />
@@ -125,7 +128,7 @@ export function ResetForm() {
 
           <div className="flex items-center justify-between gap-3">
             <Link href="/masuk" className={`text-callout ${LINK}`}>{r.back}</Link>
-            <Button type="submit" pending={pending}>{challengeId ? r.save : r.send}</Button>
+            <Button type="submit" pending={pending} disabled={!challengeId && emailCheck.blocked}>{challengeId ? r.save : r.send}</Button>
           </div>
         </>
       )}

@@ -1,7 +1,5 @@
 export type Lang = "id" | "en";
 
-type DeepStringRecord = { [K: string]: string | DeepStringRecord };
-
 type DictShape<T> = {
   [K in keyof T]: T[K] extends string
     ? string
@@ -59,7 +57,8 @@ const id = {
     submit: "Periksa",
   },
   field: {
-    required: "Wajib diisi",
+    showPassword: "Tampilkan kata sandi",
+    hidePassword: "Sembunyikan kata sandi",
   },
   reset: {
     banner: "Lupa kata sandi? Kita buat yang baru.",
@@ -121,6 +120,7 @@ const id = {
     forgot: "Lupa kata sandi?",
     emailChecking: "Memeriksa email...",
     emailFree: "Email ini bisa dipakai.",
+    emailFound: "Email ini terdaftar.",
     loginTitle: "Masuk ke Cek Kerja",
     loginLead: "Masuk untuk melihat riwayat pemeriksaan kamu dan mengirim hasil ke email.",
     signupTitle: "Buat akun Cek Kerja",
@@ -141,6 +141,10 @@ const id = {
     accountFor: "Akun untuk",
     createAccount: "Buat akun",
     edit: "Ubah",
+    save: "Simpan",
+    cancel: "Batal",
+    editField: "Ubah {field}",
+    emailNotFound: "Email ini belum terdaftar. Cek penulisannya, atau buat akun baru.",
     status: "Status kamu sekarang",
     statuses: {
       student: "Pelajar atau mahasiswa",
@@ -228,6 +232,7 @@ const id = {
     question: "Tanyakan:",
     articleText: "Bunyi pasal",
     relatedArticle: "Pasal yang mungkin terkait",
+    ownArticleNote: "Pasal ini adalah dasar hukum klausul ini.",
     relatedNote: "Pasal ini dicari otomatis dari undang-undang dan belum tentu berlaku untuk klausul ini.",
     ocrNote: "Teks diambil dari salinan resmi dan bisa memuat salah baca. Cek naskah aslinya:",
     officialPdf: "PDF resmi",
@@ -370,6 +375,9 @@ const id = {
     fast: "Cepat",
     smart: "Teliti (Premium)",
     hint: "Teliti memakai model yang lebih kuat. Hasilnya lebih cermat, tetapi butuh waktu lebih lama.",
+    analyzing: "Kami sedang menganalisis kontrak kamu.",
+    analyzingSmart: "Mode Teliti bisa memakan waktu beberapa menit. Biarkan halaman ini tetap terbuka.",
+    analyzingFast: "Biasanya selesai dalam waktu singkat.",
   },
   kontrak: {
     doc: {
@@ -378,6 +386,7 @@ const id = {
       legendNone: "Hijau berarti tidak ditemukan masalah. Judul, definisi, nama dan tanda tangan juga hijau karena tidak ada yang perlu dinilai. Hijau bukan persetujuan hukum.",
       fine: "{count} bagian aman",
       notes: "Catatan",
+      locate: "Lihat di dokumen",
       unchecked: "{count} bagian belum bisa diperiksa. Bagian itu ditandai garis putus-putus, jadi baca sendiri.",
       scanned: "Halaman ini dibaca dari gambar, jadi tidak ada sorotan. Cocokkan kutipannya dengan dokumen aslimu.",
       textless: "Halaman {pages} tidak berisi teks yang bisa dibaca, jadi belum diperiksa.",
@@ -608,9 +617,12 @@ const id = {
     toSignIn: "Masuk",
     portfolioTitle: "Portofolio (opsional)",
     portfolioHint: "Unggah PDF atau gambar, atau isi tautannya. Proyek di dalamnya bisa jadi bahan pertanyaan.",
+    linkedinLabel: "Tautan LinkedIn kamu (opsional)",
+    linkedinHint: "Hanya profil publik, misalnya linkedin.com/in/namamu. Isi yang terbaca dipakai untuk menyesuaikan pertanyaan dan tidak disimpan.",
     portfolioUrlLabel: "Tautan portofolio",
     errors: {
       roleMissing: "Tulis posisi yang kamu lamar.",
+      linkedinInvalid: "Tautan LinkedIn harus berupa profil publik, misalnya https://www.linkedin.com/in/namamu.",
       tooLong: "Salah satu isian terlalu panjang. Persingkat lalu coba lagi.",
       invalid: "Data yang dikirim tidak valid. Coba lagi.",
     },
@@ -708,7 +720,8 @@ const en: Dict = {
     submit: "Check",
   },
   field: {
-    required: "Required",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
   },
   reset: {
     banner: "Forgot your password? Let's make a new one.",
@@ -770,6 +783,7 @@ const en: Dict = {
     forgot: "Forgot your password?",
     emailChecking: "Checking the email...",
     emailFree: "This email can be used.",
+    emailFound: "This email has an account.",
     loginTitle: "Sign in to Cek Kerja",
     loginLead: "Sign in to see your past checks and email results to yourself.",
     signupTitle: "Create a Cek Kerja account",
@@ -790,6 +804,10 @@ const en: Dict = {
     accountFor: "Account for",
     createAccount: "Create account",
     edit: "Edit",
+    save: "Save",
+    cancel: "Cancel",
+    editField: "Change {field}",
+    emailNotFound: "This email has no account yet. Check the spelling, or create a new account.",
     status: "What describes you now",
     statuses: {
       student: "Student",
@@ -877,6 +895,7 @@ const en: Dict = {
     question: "Ask:",
     articleText: "Article text",
     relatedArticle: "Possibly related article",
+    ownArticleNote: "This article is the legal basis of this clause.",
     relatedNote: "This article was found automatically in the law and may not apply to this clause.",
     ocrNote: "The text is read from the official copy and may contain reading errors. Check the original:",
     officialPdf: "official PDF",
@@ -1019,6 +1038,9 @@ const en: Dict = {
     fast: "Fast",
     smart: "Thorough (Premium)",
     hint: "Thorough uses a stronger model. It is more careful but takes longer.",
+    analyzing: "We are analyzing your contract.",
+    analyzingSmart: "Thorough mode can take a couple of minutes. Keep this page open.",
+    analyzingFast: "This usually finishes quickly.",
   },
   kontrak: {
     doc: {
@@ -1027,6 +1049,7 @@ const en: Dict = {
       legendNone: "Green means no problem was found. Headings, definitions, names and signatures are green too, because there is nothing to judge. Green is not legal approval.",
       fine: "{count} part is OK|{count} parts are OK",
       notes: "Notes for",
+      locate: "Show in document",
       unchecked: "{count} passage could not be checked. It has a dashed outline, so read it yourself.|{count} passages could not be checked. They have a dashed outline, so read them yourself.",
       scanned: "This page was read from its image, so nothing is highlighted. Compare each quote with your document.",
       textless: "Page {pages} has no readable text, so it was not checked.|Pages {pages} have no readable text, so they were not checked.",
@@ -1257,9 +1280,12 @@ const en: Dict = {
     toSignIn: "Sign in",
     portfolioTitle: "Portfolio (optional)",
     portfolioHint: "Upload a PDF or image, or add a link. Projects in it can become interview questions.",
+    linkedinLabel: "Your LinkedIn link (optional)",
+    linkedinHint: "Public profiles only, for example linkedin.com/in/yourname. What can be read is used to tailor the questions and is not stored.",
     portfolioUrlLabel: "Portfolio link",
     errors: {
       roleMissing: "Write the role you are applying for.",
+      linkedinInvalid: "The LinkedIn link must be a public profile, for example https://www.linkedin.com/in/yourname.",
       tooLong: "One of the fields is too long. Shorten it and try again.",
       invalid: "The request was not valid. Try again.",
     },

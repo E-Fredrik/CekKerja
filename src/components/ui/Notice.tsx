@@ -52,7 +52,7 @@ export function Notice({ variant, children }: NoticeProps) {
   return (
     <div
       role={variant === "error" ? "alert" : "status"}
-      className={`flex items-start gap-2 ${bg} text-ink border-2 border-edge rounded-md px-4 py-3 text-callout`}
+      className={`flex items-start gap-2 ${bg} text-ink border-2 border-edge rounded-md px-4 py-3 text-callout animate-[riseIn_200ms_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:animate-none`}
     >
       {sign}
       <span>{children}</span>

@@ -148,7 +148,7 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
                         aria-label={`${codes[index]} ${t.verdict[verdict]} ${clauses[index].title}`}
                         aria-pressed={active === index}
                         onClick={() => select(index, "note")}
-                        className={`absolute cursor-pointer border-l-0 mix-blend-multiply ${MARK[verdict]} ${active === index ? "border-2 border-solid" : "border-b-2"}`}
+                        className={`absolute cursor-pointer border-l-0 mix-blend-multiply ${MARK[verdict]} ${active === index ? "border-2 border-solid animate-[markFlash_900ms_ease-out_2] motion-reduce:animate-none" : "border-b-2"}`}
                         style={place(box)}
                       />
                     ),
@@ -197,8 +197,9 @@ function Note({ index, code, clause, active, numberChecks, quoted, onSelect }: N
     <li id={`note-${index}`} className={`flex flex-col gap-2 rounded-md border-[3px] border-edge p-4 text-ink ${active ? WASH[clause.verdict] : "bg-surface"}`}>
       <button type="button" onClick={onSelect} className="flex cursor-pointer items-start gap-2 text-left">
         <VerdictSign verdict={clause.verdict} size={22} />
-        <span className="flex-1 text-headline">
-          {t.verdict[clause.verdict]} {clause.title}
+        <span className="flex flex-1 flex-col gap-0.5">
+          <span className="text-headline">{t.verdict[clause.verdict]} {clause.title}</span>
+          <span className="text-footnote font-[650] text-sign-blue underline underline-offset-4">{t.kontrak.doc.locate}</span>
         </span>
         <span className="text-code text-ink-soft">{code}</span>
       </button>
