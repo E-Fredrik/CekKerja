@@ -37,13 +37,49 @@ const id = {
     retry: "Coba lagi",
     more: "Muat lebih banyak",
     questions: "{count} pertanyaan latihan",
+    entryCount: "{count} pemeriksaan|{count} pemeriksaan",
+    detailOf: "Detail pemeriksaan ini",
     show: "Lihat detail",
     hide: "Tutup detail",
     detailLoading: "Memuat detail...",
     detailError: "Detail gagal dimuat. Coba lagi.",
     noDetail: "Detail tidak tersimpan untuk pemeriksaan ini. Hanya ringkasannya yang ada.",
   },
+  cookieNotice: {
+    text: "Cek Kerja memakai cookie hanya agar kamu tetap masuk, dan menyimpan pilihan bahasa di browser. Tidak ada cookie iklan atau pelacak.",
+    link: "Baca privasi",
+    ok: "Mengerti",
+    label: "Pemberitahuan cookie",
+  },
+  privacy: {
+    title: "Privasi dan cookie",
+    intro: "Ringkasan apa yang Cek Kerja simpan, siapa yang membacanya, dan bagaimana kamu bisa menghapusnya.",
+    note: "Ini ringkasan, bukan nasihat hukum.",
+    sections: [
+      {
+        title: "Data yang kami simpan",
+        body: "Akun: nama, email, dan status kamu. Profil CV: isi CV yang dibaca dari file kamu, seperti pendidikan, pengalaman, keahlian dan bahasa, tanpa file aslinya. Riwayat: ringkasan dan hasil lengkap dari cek lowongan, cek kontrak dan latihan interview yang kamu jalankan. Catatan pembayaran Premium.",
+      },
+      {
+        title: "Siapa yang bisa melihatnya",
+        body: "Profil CV dan riwayat hanya bisa dibuka oleh akun kamu. File yang kamu unggah dipakai untuk satu pengecekan dan file aslinya tidak disimpan.",
+      },
+      {
+        title: "Layanan pihak ketiga",
+        body: "Lowongan, kontrak, CV dan portofolio yang kamu kirim dibaca oleh layanan AI pihak ketiga, misalnya Google Gemini. Kode masuk dan hasil yang kamu minta dikirim lewat server email. Pembayaran Premium diproses Midtrans dan mengikuti kebijakan Midtrans.",
+      },
+      {
+        title: "Cookie dan penyimpanan browser",
+        body: "Cookie dipakai agar kamu tetap masuk dan untuk mengingat pilihan Ingat saya. Tanpa Ingat saya, kamu keluar saat browser ditutup. Dengan Ingat saya, cookie bisa bertahan hingga 400 hari. Pilihan bahasa disimpan di penyimpanan browser. Kami tidak memakai cookie iklan atau pelacak.",
+      },
+      {
+        title: "Menghapus data",
+        body: "Di halaman Profil kamu bisa mengganti kata sandi dan menghapus akun. Menghapus akun menghapus profil CV dan riwayatmu. Catatan pembayaran tetap disimpan.",
+      },
+    ],
+  },
   footer: {
+    privacyLink: "Privasi dan cookie",
     helpTitle: "Punya kasus nyata?",
     help: "Hubungi Dinas Tenaga Kerja (Disnaker) di daerahmu atau Lembaga Bantuan Hukum (LBH) terdekat.",
     disclaimer:
@@ -118,6 +154,7 @@ const id = {
     },
   },
   auth: {
+    rememberMe: "Ingat saya di perangkat ini",
     forgot: "Lupa kata sandi?",
     emailChecking: "Memeriksa email...",
     emailFree: "Email ini bisa dipakai.",
@@ -723,13 +760,49 @@ const en: Dict = {
     retry: "Try again",
     more: "Load more",
     questions: "{count} practice question|{count} practice questions",
+    entryCount: "{count} check|{count} checks",
+    detailOf: "Details of this check",
     show: "Show details",
     hide: "Hide details",
     detailLoading: "Loading details...",
     detailError: "Details could not be loaded. Try again.",
     noDetail: "No details were saved for this check. Only the summary is available.",
   },
+  cookieNotice: {
+    text: "Cek Kerja uses cookies only to keep you signed in, and keeps your language choice in the browser. There are no advertising or tracking cookies.",
+    link: "Read the privacy notice",
+    ok: "Got it",
+    label: "Cookie notice",
+  },
+  privacy: {
+    title: "Privacy and cookies",
+    intro: "A summary of what Cek Kerja stores, who reads it, and how you can delete it.",
+    note: "This is a summary, not legal advice.",
+    sections: [
+      {
+        title: "What we store",
+        body: "Account: your name, email and status. CV profile: the details read from your CV, such as education, experience, skills and languages, without the original file. History: the summary and full result of each job ad check, contract check and interview practice you run. Premium payment records.",
+      },
+      {
+        title: "Who can see it",
+        body: "Only your account can open your CV profile and history. A file you upload is used for one check and the original file is not stored.",
+      },
+      {
+        title: "Third-party services",
+        body: "The job ads, contracts, CVs and portfolios you send are read by a third-party AI service, for example Google Gemini. Sign in codes and the results you ask for are sent through an email server. Premium payments are processed by Midtrans and follow Midtrans's policy.",
+      },
+      {
+        title: "Cookies and browser storage",
+        body: "Cookies keep you signed in and remember your Remember me choice. Without Remember me, you are signed out when the browser closes. With it, the cookies can last up to 400 days. Your language choice is kept in browser storage. We do not use advertising or tracking cookies.",
+      },
+      {
+        title: "Deleting your data",
+        body: "On the Profile page you can change your password and delete your account. Deleting the account removes your CV profile and history. Payment records are kept.",
+      },
+    ],
+  },
   footer: {
+    privacyLink: "Privacy and cookies",
     helpTitle: "Facing a real case?",
     help: "Contact the manpower office (Disnaker) in your area or the nearest legal aid institute (LBH).",
     disclaimer:
@@ -804,6 +877,7 @@ const en: Dict = {
     },
   },
   auth: {
+    rememberMe: "Remember me on this device",
     forgot: "Forgot your password?",
     emailChecking: "Checking the email...",
     emailFree: "This email can be used.",

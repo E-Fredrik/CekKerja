@@ -1,6 +1,7 @@
 "use client";
 
 import { VerdictLegend } from "@/components/landing/VerdictLegend.tsx";
+import Link from "next/link";
 import { useLang } from "@/components/ui/lang.tsx";
 
 export default function Footer() {
@@ -12,6 +13,9 @@ export default function Footer() {
         <div className="flex flex-col gap-2">
           <p className="text-title-1">{t.nav.brand}</p>
           <p className="max-w-[48ch] text-callout text-on-shell-soft">{f.disclaimer}</p>
+          <Link href="/privasi" className="self-start text-callout text-on-shell underline underline-offset-4 hover:no-underline">
+            {f.privacyLink}
+          </Link>
         </div>
         <div className="panel p-4 text-ink">
           <VerdictLegend active={null} />

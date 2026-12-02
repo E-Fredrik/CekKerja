@@ -56,6 +56,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const a = t.auth;
   const signup = mode === "signup";
   const consentId = useId();
+  const rememberId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [input, setInput] = useState<AuthInput>(EMPTY);
   const [tried, setTried] = useState(false);
@@ -65,6 +66,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState<ServerError | null>(null);
   const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [remember, setRemember] = useState(false);
   const [resendLeft, setResendLeft] = useState(0);
   const [resent, setResent] = useState(false);
   const steps = AUTH_STEPS[mode];
@@ -123,7 +125,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   async function verifyCode() {
     setPending(true);
     setServerError(null);
-    const { ok, data } = await postJson("/api/account/verify", { challengeId, code: input.code ?? "" });
+    const { ok, data } = await postJson("/api/account/verify", { challengeId, code: input.code ?? "", remember: signup || remember });
     if (!ok) {
       setPending(false);
       setServerError(toServerError(data));
@@ -262,6 +264,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
               <Link href="/lupa-sandi" className="self-start text-callout font-[650] text-sign-blue underline underline-offset-4 hover:no-underline">
                 {a.forgot}
               </Link>
+            )}
+            {!signup && (
+              <label htmlFor={rememberId} className="flex items-center gap-3 text-callout text-ink cursor-pointer select-none">
+                <Checkbox id={rememberId} checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                <span>{a.rememberMe}</span>
+              </label>
             )}
           </div>
         )}

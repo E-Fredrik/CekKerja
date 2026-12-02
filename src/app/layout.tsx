@@ -5,6 +5,7 @@ import { SessionProvider } from "@/components/auth/session.tsx";
 import { LangProvider } from "@/components/ui/lang.tsx";
 import { NavBar } from "@/components/ui/NavBar.tsx";
 import Footer from "@/components/ui/Footer.tsx";
+import { CookieNotice } from "@/components/ui/CookieNotice.tsx";
 import { TargetCursor } from "@/components/ui/TargetCursor.tsx";
 import { SITE_URL } from "@/lib/site.ts";
 import { strings } from "@/lib/i18n.ts";
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <main className="flex-1">{children}</main>
             <Footer />
             <TargetCursor />
+            <CookieNotice />
           </SessionProvider>
         </LangProvider>
       </body>
