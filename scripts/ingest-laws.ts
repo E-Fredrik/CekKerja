@@ -1,25 +1,33 @@
-import { embedTexts } from "../src/lib/ai/gemini.ts";
+import { aiProvider, embedTexts } from "../src/lib/ai/gemini.ts";
 import { adminSupabase } from "../src/lib/db/admin.ts";
 import { LAWS } from "../src/lib/legal/corpus.ts";
-import { articleRows, EMBED_CHUNK, EMBED_PAUSE_MS } from "../src/lib/legal/retrieve.ts";
+import { articleRows, EMBED_CHUNK, EMBED_PAUSE_MS, ingestBatches, lawSearch } from "../src/lib/legal/retrieve.ts";
 
 const db = adminSupabase();
 if (!db) throw new Error("Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env first.");
 
+const { column } = lawSearch();
 const rows = articleRows(Object.values(LAWS));
-const { data: stored, error } = await db.from("law_articles").select("id, body");
-if (error) throw new Error(error.message);
-const unchanged = new Map(stored.map((row) => [row.id, row.body]));
-const todo = rows.filter((row) => unchanged.get(row.id) !== row.body);
-console.log(`${rows.length} articles, ${todo.length} new or changed`);
+const [stored, missing] = await Promise.all([
+  db.from("law_articles").select("id, body"),
+  db.from("law_articles").select("id").is(column, null),
+]);
+if (stored.error || missing.error) throw new Error((stored.error ?? missing.error)?.message);
+const batches = ingestBatches(rows, stored.data, missing.data.map((row) => row.id), column);
+const total = batches.reduce((sum, batch) => sum + batch.rows.length, 0);
+console.log(`${aiProvider()}: ${rows.length} articles, ${total} to embed`);
 
-for (let i = 0; i < todo.length; i += EMBED_CHUNK) {
-  if (i > 0) await new Promise((resolve) => setTimeout(resolve, EMBED_PAUSE_MS));
-  const chunk = todo.slice(i, i + EMBED_CHUNK);
-  const vectors = await embedTexts(chunk.map((row) => row.input), "RETRIEVAL_DOCUMENT");
-  const { error: upsertError } = await db
-    .from("law_articles")
-    .upsert(chunk.map((row, j) => ({ id: row.id, law: row.law, article: row.article, body: row.body, embedding: JSON.stringify(vectors[j]) })));
-  if (upsertError) throw new Error(upsertError.message);
-  console.log(`saved ${Math.min(i + EMBED_CHUNK, todo.length)} of ${todo.length}`);
+let saved = 0;
+for (const batch of batches) {
+  for (let i = 0; i < batch.rows.length; i += EMBED_CHUNK) {
+    if (saved > 0) await new Promise((resolve) => setTimeout(resolve, EMBED_PAUSE_MS));
+    const chunk = batch.rows.slice(i, i + EMBED_CHUNK);
+    const vectors = await embedTexts(chunk.map((row) => row.input), "RETRIEVAL_DOCUMENT");
+    const { error } = await db
+      .from("law_articles")
+      .upsert(chunk.map((row, j) => ({ id: row.id, law: row.law, article: row.article, body: row.body, ...batch.stale, [column]: JSON.stringify(vectors[j]) })));
+    if (error) throw new Error(error.message);
+    saved += chunk.length;
+    console.log(`saved ${saved} of ${total}`);
+  }
 }

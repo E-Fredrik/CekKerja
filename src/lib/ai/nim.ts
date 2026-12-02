@@ -7,6 +7,9 @@ const TIMEOUT_MS = 120_000;
 const TEXT_ONLY_TIMEOUT_MS = 180_000;
 const MAX_OUTPUT_TOKENS = 16_000;
 export const MAX_IMAGES = 12;
+export const NIM_EMBED_MODEL = "nvidia/nemotron-3.5-embed-1b";
+export const NIM_EMBED_DIMENSIONS = 2048;
+const EMBED_BATCH = 50;
 const MAX_PAGE_PIXELS = 1600;
 
 export function nimModels(mode: "fast" | "smart"): string[] {
@@ -58,9 +61,33 @@ async function toContent(part: Part): Promise<Content[]> {
   return pdfContent(new Uint8Array(Buffer.from(data, "base64")));
 }
 
-export async function nimJson(model: string, jsonSchema: unknown, system: string, parts: Part[]): Promise<unknown> {
+async function post(path: string, body: unknown, timeoutMs: number): Promise<unknown> {
   const key = process.env.NVIDIA_API_KEY?.trim();
   if (!key) throw new Error("NVIDIA_API_KEY is not set. Add it to .env.local.");
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw Object.assign(new Error(`NVIDIA answered with status ${res.status}`), { status: res.status });
+  return res.json();
+}
+
+export async function nimEmbed(texts: string[], inputType: "query" | "passage"): Promise<number[][]> {
+  const vectors: number[][] = [];
+  for (let i = 0; i < texts.length; i += EMBED_BATCH) {
+    const input = texts.slice(i, i + EMBED_BATCH);
+    const res = (await post("/embeddings", { model: NIM_EMBED_MODEL, input, input_type: inputType, encoding_format: "float" }, TIMEOUT_MS)) as {
+      data?: { index: number; embedding: number[] }[];
+    };
+    vectors.push(...(res.data ?? []).sort((a, b) => a.index - b.index).map((item) => item.embedding));
+  }
+  if (vectors.length !== texts.length || vectors.some((v) => v.length !== NIM_EMBED_DIMENSIONS)) throw new Error("Embedding failed");
+  return vectors;
+}
+
+export async function nimJson(model: string, jsonSchema: unknown, system: string, parts: Part[]): Promise<unknown> {
   const content = (await Promise.all(parts.map(toContent))).flat();
   const used = model === TEXT_ONLY && content.some((c) => c.type === "image_url") ? nimModels("fast")[0] : model;
   const body = {
@@ -74,14 +101,8 @@ export async function nimJson(model: string, jsonSchema: unknown, system: string
     max_tokens: MAX_OUTPUT_TOKENS,
     temperature: 0.2,
   };
-  const res = await fetch(`${BASE_URL}/chat/completions`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(used === TEXT_ONLY ? TEXT_ONLY_TIMEOUT_MS : TIMEOUT_MS),
-  });
-  if (!res.ok) throw Object.assign(new Error(`NVIDIA answered with status ${res.status}`), { status: res.status });
-  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const timeoutMs = used === TEXT_ONLY ? TEXT_ONLY_TIMEOUT_MS : TIMEOUT_MS;
+  const json = (await post("/chat/completions", body, timeoutMs)) as { choices?: { message?: { content?: string } }[] };
   const text = json.choices?.[0]?.message?.content ?? "";
   return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
 }
