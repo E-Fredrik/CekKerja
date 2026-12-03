@@ -15,7 +15,7 @@ import { MAX_AD_CHARS, analyzeAd, keepGroundedFlags, parseAdRequest, readAd } fr
 import { BadRequest } from "../src/lib/http.ts";
 import { strings } from "../src/lib/i18n.ts";
 import { GENERATED, MAX_PORTFOLIO_CHARS, MAX_PROFILE_CHARS, MAX_QUESTIONS, interviewParts, interviewPrompt, parseInterviewForm, parseInterviewRequest, prepareInterview } from "../src/lib/interview/prepare-interview.ts";
-import type { generateJson } from "../src/lib/ai/gemini.ts";
+import type { generateJson } from "../src/lib/ai/generate.ts";
 
 const hasCode = (code: ScrapeErrorCode) => (error: unknown) => error instanceof ScrapeError && error.code === code;
 

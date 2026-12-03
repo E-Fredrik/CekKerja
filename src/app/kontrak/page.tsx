@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CheckedClause, ContractCheck } from "@/lib/ai/analyze.ts";
 import type { Verdict } from "@/lib/ai/schemas.ts";
-import type { Mode } from "@/lib/ai/gemini.ts";
+import type { Mode } from "@/lib/ai/generate.ts";
 import { DocumentView } from "./document-view.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { ExportResult } from "@/components/ui/ExportResult.tsx";

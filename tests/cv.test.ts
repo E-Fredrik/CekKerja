@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CV_LIMITS, cvPrompt, parseStoredCv, readCv, trimCv, type CvProfile } from "../src/lib/cv/profile.ts";
-import type { generateJson } from "../src/lib/ai/gemini.ts";
+import type { generateJson } from "../src/lib/ai/generate.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CV_TABLE, deleteCv, loadCv, signedInUserId, storeCv } from "../src/lib/cv/store.ts";
 import { handle, SignInNeeded } from "../src/lib/http.ts";

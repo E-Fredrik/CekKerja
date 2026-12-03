@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generateJson } from "../ai/gemini.ts";
+import { generateJson } from "../ai/generate.ts";
 import { ScrapeError, type ScrapeErrorCode } from "./errors.ts";
 import { extractQuestions, findAnchors, loadPage } from "./extract.ts";
 import { type FetchedPage } from "./fetch-page.ts";

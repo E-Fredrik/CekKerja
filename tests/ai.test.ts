@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { withRetry, modelsFor, fileToPart } from "../src/lib/ai/gemini.ts";
+import { modelsFor } from "../src/lib/ai/gemini.ts";
+import { withRetry, fileToPart } from "../src/lib/ai/generate.ts";
 import { ContractResult, AdResult } from "../src/lib/ai/schemas.ts";
 import { BadRequest, checkFile, handle, langOf, modeOf } from "../src/lib/http.ts";
 import { analyzeContract, applyNumberChecks, contractPrompt } from "../src/lib/ai/analyze.ts";
-import type { generateJson } from "../src/lib/ai/gemini.ts";
+import type { generateJson } from "../src/lib/ai/generate.ts";
 import { strings } from "../src/lib/i18n.ts";
 import { numberLine } from "../src/lib/legal/number-line.ts";
 

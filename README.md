@@ -104,6 +104,7 @@ Status is updated with every feature pull request: Not started, In progress, Don
 - Waiting message for the job ad check and interview prep: while the AI works, both pages show a message saying what is happening and scroll to it, so it is seen even when the check was started from the top of the form.
 - Contract results scrolling: the page no longer gets stuck when the mouse is over the notes beside a contract page.
 - Code tidy-up: the job ad and interview logic now sits with the rest of the app logic instead of beside the API routes. Nothing changes for users.
+- AI provider code tidy-up: one router now chooses between Gemini and NVIDIA, and the Gemini file only talks to Gemini. Nothing changes for users.
 
 ## Contributors
 

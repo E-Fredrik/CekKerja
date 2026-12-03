@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { z } from "zod";
 import PDFDocument from "pdfkit";
 import { MAX_IMAGES, nimModels, pdfContent } from "../src/lib/ai/nim.ts";
-import { aiProvider, embedTexts, generateJson } from "../src/lib/ai/gemini.ts";
+import { aiProvider, embedTexts, generateJson } from "../src/lib/ai/generate.ts";
 
 const VISION = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 const ULTRA = "nvidia/nemotron-3-ultra-550b-a55b";

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fileToPart, generateJson } from "../ai/gemini.ts";
+import { fileToPart, generateJson } from "../ai/generate.ts";
 import { AdResult, type Flag } from "../ai/schemas.ts";
 import { BadRequest, checkFile, langOf, type Lang } from "../http.ts";
 import { strings } from "../i18n.ts";

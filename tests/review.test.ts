@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import PDFDocument from "pdfkit";
 import { analyzeContract } from "../src/lib/ai/analyze.ts";
-import type { generateJson } from "../src/lib/ai/gemini.ts";
+import type { generateJson } from "../src/lib/ai/generate.ts";
 import { BATCH_CHARS, BATCH_PASSAGES, MAX_ROUNDS, batches, passagePrompt, reviewPassages } from "../src/lib/ai/review.ts";
 import { BadRequest } from "../src/lib/http.ts";
 import { extractPdf, MAX_PAGES } from "../src/lib/review/extract.ts";

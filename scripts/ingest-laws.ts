@@ -1,4 +1,4 @@
-import { aiProvider, embedTexts } from "../src/lib/ai/gemini.ts";
+import { aiProvider, embedTexts } from "../src/lib/ai/generate.ts";
 import { adminSupabase } from "../src/lib/db/admin.ts";
 import { LAWS } from "../src/lib/legal/corpus.ts";
 import { articleRows, EMBED_CHUNK, EMBED_PAUSE_MS, ingestBatches, lawSearch } from "../src/lib/legal/retrieve.ts";
