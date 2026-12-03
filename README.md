@@ -103,7 +103,7 @@ Status is updated with every feature pull request: Not started, In progress, Don
 - Clearer history: past checks are now grouped under a heading for each day with a count, and every entry is one card with a blue title bar showing its type and time. Its details open inside the same card, in a tinted area labelled with the check they belong to.
 - Waiting message for the job ad check and interview prep: while the AI works, both pages show a message saying what is happening and scroll to it, so it is seen even when the check was started from the top of the form.
 - Contract results scrolling: the page no longer gets stuck when the mouse is over the notes beside a contract page.
-- Skipped pages explained: when a link in the interview prep or CV match cannot be read, each page now says why (the site does not allow automated reading, LinkedIn refused it, it took too long), and the sites we never read are described as sites that forbid scraping.
+- Code tidy-up: the job ad and interview logic now sits with the rest of the app logic instead of beside the API routes. Nothing changes for users.
 
 ## Contributors
 

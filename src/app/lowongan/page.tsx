@@ -2,7 +2,7 @@
 
 import { ReadableSites } from "@/components/ui/ReadableSites.tsx";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { AdCheck, CheckedFlag } from "@/app/api/check-ad/analyze-ad.ts";
+import type { AdCheck, CheckedFlag } from "@/lib/ad/analyze-ad.ts";
 import type { Verdict } from "@/lib/ai/schemas.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import { FileDrop } from "@/components/ui/FileDrop.tsx";
