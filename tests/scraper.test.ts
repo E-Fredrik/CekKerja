@@ -10,7 +10,7 @@ import { buffer } from "node:stream/consumers";
 import { brotliCompressSync, deflateSync, gzipSync } from "node:zlib";
 import { PYTHON_STARTUP_MS, ScraplingUnavailable, parseScraplingOutput, readPage, readWithScrapling, type Runner } from "../src/lib/scraper/scrapling.ts";
 import { guardSite, isLinkedInJobUrl, isLinkedInProfileUrl } from "../src/lib/scraper/site-rules.ts";
-import { MAX_PUBLIC_PAGES, collectInterviewSources, companyLinks, isForbiddenSite } from "../src/lib/scraper/interview-sources.ts";
+import { MAX_PUBLIC_PAGES, collectInterviewSources, companyLinks, failureOf, isForbiddenSite } from "../src/lib/scraper/interview-sources.ts";
 import { MAX_AD_CHARS, analyzeAd, keepGroundedFlags, parseAdRequest, readAd } from "../src/app/api/check-ad/analyze-ad.ts";
 import { BadRequest } from "../src/lib/http.ts";
 import { strings } from "../src/lib/i18n.ts";
@@ -795,9 +795,9 @@ test("prepareInterview skips a portfolio link that is blocked or unreadable and 
   const generate = (async () => ({ role: "Admin", company: "", candidateSnapshot: "s", questions: [], questionsToAskThem: [] })) as unknown as typeof generateJson;
   const failing = async () => Promise.reject(new ScrapeError("timeout", "The page took too long to answer"));
   const linkedin = await prepareInterview(parseInterviewRequest({ role: "Admin", portfolioUrl: "https://www.linkedin.com/in/rina" }), { collect: NO_SOURCES, generate, fetch: async () => assert.fail() });
-  assert.deepEqual(linkedin.unreadSources, [{ url: "https://www.linkedin.com/in/rina", reason: "This site does not allow automated reading" }]);
+  assert.deepEqual(linkedin.unreadSources, [{ url: "https://www.linkedin.com/in/rina", reason: "This site does not allow automated reading", code: "site_not_allowed" }]);
   const slow = await prepareInterview(parseInterviewRequest({ role: "Admin", portfolioUrl: "https://slow.example.com/" }), { collect: NO_SOURCES, generate, fetch: failing });
-  assert.deepEqual(slow.unreadSources, [{ url: "https://slow.example.com/", reason: "The page took too long to answer" }]);
+  assert.deepEqual(slow.unreadSources, [{ url: "https://slow.example.com/", reason: "The page took too long to answer", code: "timeout" }]);
 });
 
 const NO_PAY = { monthlyWage: null, wageQuote: null, province: null };
@@ -952,4 +952,14 @@ test("a job ad file with no readable ad, a wrong type or an empty file is refuse
   assert.throws(() => parseAdRequest({ file: new File([], "ad.png", { type: "image/png" }) }), (e: BadRequest) => e.code === "fileEmpty");
   assert.throws(() => parseAdRequest({ file: "not a file" }), (e: BadRequest) => e.code === "fileMissing");
   assert.throws(() => parseAdRequest({}), BadRequest);
+});
+
+test("a skipped page keeps the scrape error code so the page can say why, and a plain error has none", () => {
+  assert.deepEqual(failureOf("https://a.example/", new ScrapeError("site_blocked", "The page answered with status 999")), {
+    url: "https://a.example/",
+    reason: "The page answered with status 999",
+    code: "site_blocked",
+  });
+  assert.deepEqual(failureOf("https://b.example/", new Error("busy")), { url: "https://b.example/", reason: "busy" });
+  assert.deepEqual(failureOf("https://c.example/", "odd"), { url: "https://c.example/", reason: "Could not read the page" });
 });
