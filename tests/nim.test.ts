@@ -2,7 +2,8 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import PDFDocument from "pdfkit";
-import { MAX_IMAGES, nimModels, pdfContent } from "../src/lib/ai/nim.ts";
+import { MAX_IMAGES, fillGaps, nimModels, pdfContent, type AnswerSchema } from "../src/lib/ai/nim.ts";
+import { AdResult, ContractResult } from "../src/lib/ai/schemas.ts";
 import { aiProvider, embedTexts, generateJson } from "../src/lib/ai/generate.ts";
 
 const VISION = "nvidia/nemotron-3.5-super-vl-120b-a12b";
@@ -112,4 +113,25 @@ test("embedTexts uses NVIDIA in nim mode, in batches, in the asked order", async
 test("embedTexts refuses vectors of the wrong size", async () => {
   fakeNimEmbeddings(768);
   await assert.rejects(embedTexts(["a"], "RETRIEVAL_QUERY"), /Embedding failed/);
+});
+
+
+test("fillGaps turns a null or missing text field into an empty string, and keeps nullable numbers null", () => {
+  const schema = z.toJSONSchema(AdResult) as AnswerSchema;
+  const answer = { summary: null, role: "Admin", flags: [{ quote: null, verdict: "red", ruleId: "x", explanation: "e", questionToAsk: null }], monthlyWage: null, wageQuote: null, province: null };
+  const filled = AdResult.parse(fillGaps(answer, schema));
+  assert.deepEqual([filled.summary, filled.role, filled.company, filled.inclusiveRewrite], ["", "Admin", "", ""]);
+  assert.equal(filled.flags[0].quote, "");
+  assert.equal(filled.flags[0].questionToAsk, "");
+  assert.equal(filled.monthlyWage, null);
+});
+
+test("fillGaps fills a missing list, reaches inside lists and leaves good answers alone", () => {
+  const schema = z.toJSONSchema(ContractResult) as AnswerSchema;
+  const good = { contractType: "PKWT", summary: "s", monthlyWage: 1, city: null, province: null, durationMonths: 12, probationMonths: null, weeklyHours: null, annualLeaveDays: null, clauses: [{ title: "t", text: "x", verdict: "green", ruleId: "other", explanation: "e", questionToAsk: "" }], negotiationMessage: "m" };
+  assert.deepEqual(fillGaps(good, schema), good);
+  const gappy = fillGaps({ ...good, clauses: undefined, negotiationMessage: null, city: undefined }, schema) as typeof good;
+  assert.deepEqual(gappy.clauses, []);
+  assert.equal(gappy.negotiationMessage, "");
+  assert.equal(gappy.city, undefined);
 });

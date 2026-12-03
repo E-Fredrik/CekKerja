@@ -87,6 +87,26 @@ export async function nimEmbed(texts: string[], inputType: "query" | "passage"):
   return vectors;
 }
 
+export type AnswerSchema = { type?: string; properties?: Record<string, AnswerSchema>; required?: string[]; items?: AnswerSchema; anyOf?: AnswerSchema[] };
+
+export function fillGaps(value: unknown, schema: AnswerSchema): unknown {
+  const inner = schema.anyOf?.find((option) => option.type !== "null") ?? schema;
+  const nullable = schema.type === "null" || Boolean(schema.anyOf?.some((option) => option.type === "null"));
+  if (value === null || value === undefined) {
+    if (nullable) return value;
+    if (inner.type === "string") return "";
+    return inner.type === "array" ? [] : value;
+  }
+  if (Array.isArray(value)) return inner.items ? value.map((item) => fillGaps(item, inner.items as AnswerSchema)) : value;
+  if (typeof value !== "object" || !inner.properties) return value;
+  const record = value as Record<string, unknown>;
+  const filled: Record<string, unknown> = { ...record };
+  for (const [key, property] of Object.entries(inner.properties)) {
+    if (key in record || inner.required?.includes(key)) filled[key] = fillGaps(record[key], property);
+  }
+  return filled;
+}
+
 export async function nimJson(model: string, jsonSchema: unknown, system: string, parts: Part[]): Promise<unknown> {
   const content = (await Promise.all(parts.map(toContent))).flat();
   const used = model === TEXT_ONLY && content.some((c) => c.type === "image_url") ? nimModels("fast")[0] : model;
@@ -104,5 +124,5 @@ export async function nimJson(model: string, jsonSchema: unknown, system: string
   const timeoutMs = used === TEXT_ONLY ? TEXT_ONLY_TIMEOUT_MS : TIMEOUT_MS;
   const json = (await post("/chat/completions", body, timeoutMs)) as { choices?: { message?: { content?: string } }[] };
   const text = json.choices?.[0]?.message?.content ?? "";
-  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  return fillGaps(JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)), jsonSchema as AnswerSchema);
 }
