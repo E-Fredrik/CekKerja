@@ -47,6 +47,11 @@ test("AI_PROVIDER nim selects NVIDIA with a smart model and a fast fallback", ()
   delete process.env.NIM_MODEL;
   delete process.env.NIM_FAST_MODEL;
   assert.equal(aiProvider(), "nim");
+  process.env.AI_PROVIDER = "deepseek";
+  assert.equal(aiProvider(), "gemini");
+  delete process.env.AI_PROVIDER;
+  assert.equal(aiProvider(), "gemini");
+  process.env.AI_PROVIDER = " NIM ";
   assert.deepEqual(nimModels("fast"), [VISION, VISION]);
   assert.deepEqual(nimModels("smart"), [ULTRA, VISION, VISION]);
 });
