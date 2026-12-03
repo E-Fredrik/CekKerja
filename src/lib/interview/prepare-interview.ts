@@ -1,15 +1,15 @@
 import { z } from "zod";
-import { fileToPart, generateJson } from "../../../lib/ai/gemini.ts";
-import { InterviewResult } from "../../../lib/ai/schemas.ts";
-import { CvProfile, trimCv } from "../../../lib/cv/profile.ts";
-import { BadRequest, checkFile, langOf, type Lang } from "../../../lib/http.ts";
-import { strings } from "../../../lib/i18n.ts";
-import { MAX_PROFILE_CHARS } from "../../../lib/profile/limits.ts";
-import { issueMessage } from "../check-ad/analyze-ad.ts";
-import { MAX_PORTFOLIO_CHARS, readPortfolio } from "../../../lib/scraper/portfolio.ts";
-import { readPage } from "../../../lib/scraper/scrapling.ts";
-import { isLinkedInProfileUrl } from "../../../lib/scraper/site-rules.ts";
-import { collectInterviewSources, MAX_JOB_CHARS, type FailedSource, type InterviewSources, type SourcesInput } from "../../../lib/scraper/interview-sources.ts";
+import { fileToPart, generateJson } from "../ai/gemini.ts";
+import { InterviewResult } from "../ai/schemas.ts";
+import { CvProfile, trimCv } from "../cv/profile.ts";
+import { BadRequest, checkFile, langOf, type Lang } from "../http.ts";
+import { strings } from "../i18n.ts";
+import { MAX_PROFILE_CHARS } from "../profile/limits.ts";
+import { issueMessage } from "../ad/analyze-ad.ts";
+import { MAX_PORTFOLIO_CHARS, readPortfolio } from "../scraper/portfolio.ts";
+import { readPage } from "../scraper/scrapling.ts";
+import { isLinkedInProfileUrl } from "../scraper/site-rules.ts";
+import { collectInterviewSources, MAX_JOB_CHARS, type FailedSource, type InterviewSources, type SourcesInput } from "../scraper/interview-sources.ts";
 
 export const MAX_QUESTIONS = 15;
 export { MAX_PROFILE_CHARS };

@@ -1,6 +1,6 @@
 import { allowedMode, BadRequest, handle } from "../../../lib/http.ts";
 import { sealed } from "../../../lib/mail/seal.ts";
-import { analyzeAd, parseAdRequest } from "./analyze-ad.ts";
+import { analyzeAd, parseAdRequest } from "../../../lib/ad/analyze-ad.ts";
 
 export const checkAdRoute = handle(async (req, smartAllowed: boolean) => {
   const multipart = req.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data");

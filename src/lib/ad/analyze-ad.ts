@@ -1,15 +1,15 @@
 import { z } from "zod";
-import { fileToPart, generateJson } from "../../../lib/ai/gemini.ts";
-import { AdResult, type Flag } from "../../../lib/ai/schemas.ts";
-import { BadRequest, checkFile, langOf, type Lang } from "../../../lib/http.ts";
-import { strings } from "../../../lib/i18n.ts";
-import { checkWage } from "../../../lib/legal/checks.ts";
-import { rupiah } from "../../../lib/legal/number-line.ts";
-import { statesMonthlyPay } from "../../../lib/legal/pay.ts";
-import { ruleById, rulesFor } from "../../../lib/legal/rules.ts";
-import { lowestMinimumWage, minimumWageFor } from "../../../lib/legal/wages.ts";
-import { ScrapeError } from "../../../lib/scraper/errors.ts";
-import { readPage } from "../../../lib/scraper/scrapling.ts";
+import { fileToPart, generateJson } from "../ai/gemini.ts";
+import { AdResult, type Flag } from "../ai/schemas.ts";
+import { BadRequest, checkFile, langOf, type Lang } from "../http.ts";
+import { strings } from "../i18n.ts";
+import { checkWage } from "../legal/checks.ts";
+import { rupiah } from "../legal/number-line.ts";
+import { statesMonthlyPay } from "../legal/pay.ts";
+import { ruleById, rulesFor } from "../legal/rules.ts";
+import { lowestMinimumWage, minimumWageFor } from "../legal/wages.ts";
+import { ScrapeError } from "../scraper/errors.ts";
+import { readPage } from "../scraper/scrapling.ts";
 
 export const MIN_AD_CHARS = 30;
 export const MAX_AD_CHARS = 20_000;
