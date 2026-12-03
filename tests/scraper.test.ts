@@ -10,7 +10,7 @@ import { buffer } from "node:stream/consumers";
 import { brotliCompressSync, deflateSync, gzipSync } from "node:zlib";
 import { PYTHON_STARTUP_MS, ScraplingUnavailable, parseScraplingOutput, readPage, readWithScrapling, type Runner } from "../src/lib/scraper/scrapling.ts";
 import { guardSite, isLinkedInJobUrl, isLinkedInProfileUrl } from "../src/lib/scraper/site-rules.ts";
-import { MAX_PUBLIC_PAGES, collectInterviewSources, companyLinks, isForbiddenSite } from "../src/lib/scraper/interview-sources.ts";
+import { MAX_PUBLIC_PAGES, collectInterviewSources, companyLinks, failureOf, isForbiddenSite } from "../src/lib/scraper/interview-sources.ts";
 import { MAX_AD_CHARS, analyzeAd, keepGroundedFlags, parseAdRequest, readAd } from "../src/lib/ad/analyze-ad.ts";
 import { BadRequest } from "../src/lib/http.ts";
 import { strings } from "../src/lib/i18n.ts";
