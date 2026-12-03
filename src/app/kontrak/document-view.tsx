@@ -163,7 +163,7 @@ export function DocumentView({ file, document: reviewed, clauses, numberChecks }
             </figure>
 
             <div className="relative min-w-0 lg:min-h-48">
-              <div tabIndex={0} role="region" aria-label={`${d.notes} ${label}`} className="flex flex-col gap-3 lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain lg:pt-9 lg:pr-2 lg:pb-2">
+              <div tabIndex={0} role="region" aria-label={`${d.notes} ${label}`} className="flex flex-col gap-3 lg:absolute lg:inset-0 lg:overflow-y-auto lg:pt-9 lg:pr-2 lg:pb-2">
                 {scanned && <p className="text-callout text-ink-soft">{d.scanned}</p>}
                 {noted.length === 0 && <p className="text-callout text-ink-soft">{d.noNotes}</p>}
                 {concerns.length > 0 && <ol className="flex flex-col gap-3">{concerns.map(note)}</ol>}
