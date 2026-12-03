@@ -1,4 +1,4 @@
-import { embedTexts, fileToPart, generateJson, type Mode } from "./gemini.ts";
+import { embedTexts, fileToPart, generateJson, type Mode } from "./generate.ts";
 import { ContractResult, type Clause, type Verdict } from "./schemas.ts";
 import { ruleById, rulesFor } from "../legal/rules.ts";
 import { checkDuration, checkTerms, checkWage, type NumberFinding } from "../legal/checks.ts";

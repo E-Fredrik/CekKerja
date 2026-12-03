@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
-import { aiProvider } from "../ai/gemini.ts";
+import { aiProvider } from "../ai/generate.ts";
 import { citedText, type CitedText, type LawText } from "./corpus.ts";
 
 export const EMBED_CHUNK = 90;

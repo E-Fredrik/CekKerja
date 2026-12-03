@@ -1,4 +1,4 @@
-import { AI_BUSY_MESSAGE, type Mode } from "./ai/gemini.ts";
+import { AI_BUSY_MESSAGE, type Mode } from "./ai/generate.ts";
 
 export type Lang = "id" | "en";
 

@@ -4,7 +4,7 @@ import { ReadableSites } from "@/components/ui/ReadableSites.tsx";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { InterviewPrep } from "@/lib/interview/prepare-interview.ts";
-import type { Mode } from "@/lib/ai/gemini.ts";
+import type { Mode } from "@/lib/ai/generate.ts";
 import type { InterviewQuestion } from "@/lib/ai/schemas.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import { Field } from "@/components/ui/Field.tsx";

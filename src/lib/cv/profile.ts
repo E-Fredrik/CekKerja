@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fileToPart, generateJson } from "../ai/gemini.ts";
+import { fileToPart, generateJson } from "../ai/generate.ts";
 import type { Lang } from "../http.ts";
 
 export const CvProfile = z.object({

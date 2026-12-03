@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { generateJson } from "../src/lib/ai/gemini.ts";
+import type { generateJson } from "../src/lib/ai/generate.ts";
 import type { CvProfile } from "../src/lib/cv/profile.ts";
 import { BadRequest } from "../src/lib/http.ts";
 import { strings } from "../src/lib/i18n.ts";

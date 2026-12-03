@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Part } from "@google/genai";
-import { generateJson, type Mode } from "./gemini.ts";
+import { generateJson, type Mode } from "./generate.ts";
 import { Clause, ContractResult, Verdict } from "./schemas.ts";
 import type { Lang } from "../http.ts";
 import { rulesFor } from "../legal/rules.ts";
