@@ -21,6 +21,7 @@ import { aboutText } from "@/lib/profile/about.ts";
 import { CvDialog } from "@/components/profile/CvDialog.tsx";
 import { useCvProfile } from "@/components/profile/cv-store.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
+import { UnreadSources } from "@/components/ui/UnreadSources.tsx";
 import { useFreePlan } from "@/components/ui/useFreePlan.ts";
 
 const SURFACE = "panel p-5 sm:p-7";
@@ -227,9 +228,7 @@ function Result({ prep, onAgain }: { prep: InterviewPrep; onAgain: () => void })
 
       {prep.unreadSources.length > 0 && (
         <Notice variant="info">
-          <span className="wrap-anywhere">
-            {t.interview.unread} {prep.unreadSources.map((s) => s.url).join(", ")}
-          </span>
+          <UnreadSources sources={prep.unreadSources} />
         </Notice>
       )}
 

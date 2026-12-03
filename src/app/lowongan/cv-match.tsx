@@ -6,6 +6,7 @@ import type { CvMatch, MatchStatus } from "@/lib/match/match.ts";
 import { Button } from "@/components/ui/Button.tsx";
 import { CheckError } from "@/components/ui/CheckError.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
+import { UnreadSources } from "@/components/ui/UnreadSources.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
 import { useSession } from "@/components/auth/session.tsx";
@@ -134,9 +135,9 @@ function MatchList({ match }: { match: CvMatch }) {
       <Reasons title={t.match.whyNot} items={match.suitability.whyNot} />
       <p className="text-footnote text-ink-soft">{t.match.suitabilityNote}</p>
       {match.unreadSources.length > 0 && (
-        <p className="text-callout text-ink-soft wrap-anywhere">
-          {t.interview.unread} {match.unreadSources.map((source) => source.url).join(", ")}
-        </p>
+        <div className="text-callout text-ink-soft">
+          <UnreadSources sources={match.unreadSources} />
+        </div>
       )}
     </div>
   );

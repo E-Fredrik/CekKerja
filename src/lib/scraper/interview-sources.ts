@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { generateJson } from "../ai/gemini.ts";
+import { ScrapeError, type ScrapeErrorCode } from "./errors.ts";
 import { extractQuestions, findAnchors, loadPage } from "./extract.ts";
 import { type FetchedPage } from "./fetch-page.ts";
 import { readPage } from "./scrapling.ts";
@@ -15,7 +16,7 @@ export const MAX_QUESTIONS_PER_PAGE = 15;
 const COMPANY_PAGE = /about|tentang|career|karir|karier|culture|budaya|values|nilai|interview|faq|rekrutmen|recruit|join/i;
 
 export type SourcedQuestion = { question: string; source: string };
-export type FailedSource = { url: string; reason: string };
+export type FailedSource = { url: string; reason: string; code?: ScrapeErrorCode };
 export type InterviewSources = {
   jobText: string;
   companyText: string;
@@ -78,6 +79,8 @@ export async function suggestQuestionPages(role: string, company: string): Promi
 
 const reasonOf = (e: unknown) => (e instanceof Error ? e.message : "Could not read the page");
 
+export const failureOf = (url: string, e: unknown): FailedSource => ({ url, reason: reasonOf(e), ...(e instanceof ScrapeError ? { code: e.code } : {}) });
+
 export async function collectInterviewSources(input: SourcesInput, deps: Deps = {}): Promise<InterviewSources> {
   const fetch = deps.fetch ?? readPage;
   const suggest = deps.suggest ?? suggestQuestionPages;
@@ -87,7 +90,7 @@ export async function collectInterviewSources(input: SourcesInput, deps: Deps = 
 
   const read = async (url: string, allowLinkedIn?: "job"): Promise<FetchedPage | null> => {
     if (isForbiddenSite(url, allowLinkedIn)) {
-      failed.push({ url, reason: "This site does not allow automated reading" });
+      failed.push({ url, reason: "This site does not allow automated reading", code: "site_not_allowed" });
       return null;
     }
     try {
@@ -100,7 +103,7 @@ export async function collectInterviewSources(input: SourcesInput, deps: Deps = 
       }
       return page;
     } catch (e) {
-      failed.push({ url, reason: reasonOf(e) });
+      failed.push(failureOf(url, e));
       return null;
     }
   };
