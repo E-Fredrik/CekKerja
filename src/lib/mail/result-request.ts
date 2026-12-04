@@ -71,6 +71,10 @@ const adResult = z.object({
     )
     .max(MAX_ITEMS),
   inclusiveRewrite: text(8000).optional(),
+  promisedWage: z.number().nullable().optional().catch(undefined),
+  jobType: line(40).optional().catch(undefined),
+  durationMonths: z.number().nullable().optional().catch(undefined),
+  probationMonths: z.number().nullable().optional().catch(undefined),
   match: match.optional(),
   seal,
 });

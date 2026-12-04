@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { CheckedClause, ContractCheck } from "@/lib/ai/analyze.ts";
 import type { Verdict } from "@/lib/ai/schemas.ts";
 import type { Mode } from "@/lib/ai/generate.ts";
+import { AdCompare } from "./ad-compare.tsx";
 import { DocumentView } from "./document-view.tsx";
 import { Button } from "@/components/ui/Button.tsx";
 import { ExportResult } from "@/components/ui/ExportResult.tsx";
@@ -171,6 +172,8 @@ function Result({ check, file, onAgain }: { check: ContractCheck; file: File | n
 
       <div className="flex min-w-0 flex-col gap-8">
       {check.numberChecks.length > 0 && <NumberChecks findings={check.numberChecks} />}
+
+      <AdCompare check={check} />
 
       {check.negotiationMessage && (
         <section className={`${SURFACE} flex flex-col gap-3`} aria-labelledby="hr-title">
