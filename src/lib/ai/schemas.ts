@@ -19,6 +19,12 @@ export const AdResult = z.object({
   monthlyWage: z.number().nullable().describe("Lowest monthly pay the ad states, in rupiah, else null"),
   wageQuote: z.string().nullable().describe("Exact text from the job ad that states that pay, else null"),
   province: z.string().nullable().describe("Indonesian province of the work location, in Indonesian, else null"),
+  jobType: z
+    .enum(["PKWT", "PKWTT", "magang", "unknown"])
+    .describe("Employment type the ad promises: PKWT fixed term, PKWTT permanent, magang internship, else unknown")
+    .catch("unknown"),
+  durationMonths: z.number().nullable().describe("Length in months the ad states for the contract or internship, else null").catch(null),
+  probationMonths: z.number().nullable().describe("Length in months of the probation the ad states, else null").catch(null),
 });
 
 export const Clause = z.object({

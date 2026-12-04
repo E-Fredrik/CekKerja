@@ -28,7 +28,7 @@ export const AdRequest = z
 export type AdRequest = z.infer<typeof AdRequest>;
 export type CheckedFlag = Flag & { source: string | null };
 type WageFacts = Pick<AdResult, "monthlyWage" | "wageQuote" | "province">;
-export type AdCheck = Omit<AdResult, "flags" | keyof WageFacts> & { flags: CheckedFlag[]; adText: string; sourceUrl: string | null };
+export type AdCheck = Omit<AdResult, "flags" | keyof WageFacts> & { flags: CheckedFlag[]; promisedWage: number | null; adText: string; sourceUrl: string | null };
 
 type Deps = {
   generate?: typeof generateJson;
@@ -91,6 +91,7 @@ export function systemPrompt(lang: Lang) {
     "Never invent laws, articles or numbers. Do not judge wages and do not say whether pay is below the minimum wage, in flags, summary or inclusiveRewrite; plain code does that.",
     "Results are possible violations for learning, not legal advice.",
     "Report the pay as facts: monthlyWage is the lowest monthly amount in rupiah the ad states for an employee job, wageQuote is the exact words that state it, and province is the province of the work location, worked out from a city the ad names, and null when the ad names no place or the job is remote. Use null for monthlyWage and wageQuote when the pay is an internship allowance, is daily, hourly, weekly, per project or commission only, or when no amount is stated.",
+    "Also report what the ad promises about the job, only when it states it: jobType is PKWT for a fixed-term job, PKWTT for a permanent job, magang for an internship, otherwise unknown; durationMonths is the stated length of the contract or internship in months; probationMonths is the stated probation in months, 0 when the ad says there is no probation. Use null when the ad does not say.",
     `Write summary, explanation, questionToAsk and inclusiveRewrite in ${language}.`,
     "inclusiveRewrite is the same ad without exclusionary criteria. Use only facts the ad states: never add duties, skills, benefits or requirements it does not state, even when they are typical for the job.",
     "In inclusiveRewrite remove every requirement about gender, age, marital status, religion, ethnicity, appearance, height, weight, health or disability, such as 'sehat jasmani dan rohani' or 'tidak berkacamata', whether or not you flagged it. Keep skill, education, experience and language requirements as written.",
@@ -131,7 +132,7 @@ export function wageFlag({ monthlyWage, wageQuote, province }: WageFacts, adText
 export async function analyzeAd(req: AdRequest, deps: Deps = {}): Promise<AdCheck> {
   const generate = deps.generate ?? generateJson;
   const { text, sourceUrl } = await readAd(req, deps.fetch, generate);
-  const { monthlyWage, wageQuote, province, flags, ...result } = await generate(AdResult, systemPrompt(req.lang), [{ text: `<job_ad>\n${text}\n</job_ad>` }], req.mode);
+  const { monthlyWage, wageQuote, province, flags, ...terms } = await generate(AdResult, systemPrompt(req.lang), [{ text: `<job_ad>\n${text}\n</job_ad>` }], req.mode);
   const low = wageFlag({ monthlyWage, wageQuote, province }, text, req.lang);
-  return { ...result, flags: [...(low ? [low] : []), ...keepGroundedFlags(flags, text)], adText: text, sourceUrl };
+  return { ...terms, promisedWage: monthlyWage, flags: [...(low ? [low] : []), ...keepGroundedFlags(flags, text)], adText: text, sourceUrl };
 }
