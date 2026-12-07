@@ -10,11 +10,13 @@ import { Field } from "@/components/ui/Field.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
 import { CheckError } from "@/components/ui/CheckError.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
+import { QuickSummary } from "@/components/ui/QuickSummary.tsx";
 import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import { useCheck } from "@/components/ui/useCheck.ts";
 import { ExportResult } from "@/components/ui/ExportResult.tsx";
 import type { CvMatch } from "@/lib/match/match.ts";
+import { summarizeResult } from "@/lib/summary/summarize.ts";
 import { CvMatchSection } from "./cv-match.tsx";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
 
@@ -132,7 +134,7 @@ export default function LowonganPage() {
 }
 
 function Result({ check, portfolioFile, onAgain }: { check: AdCheck; portfolioFile: File | null; onAgain: () => void }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [copied, setCopied] = useState<boolean | null>(null);
   const [match, setMatch] = useState<CvMatch | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -169,7 +171,7 @@ function Result({ check, portfolioFile, onAgain }: { check: AdCheck; portfolioFi
         green={count("green")}
       />
 
-      <p className="panel px-5 py-4 text-body text-ink">{check.summary}</p>
+      <QuickSummary summary={summarizeResult({ kind: "ad", lang, result: { ...check, match: match ?? undefined } })} />
 
       <div className={`grid items-start gap-8 ${flags.length > 0 ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : ""}`}>
 

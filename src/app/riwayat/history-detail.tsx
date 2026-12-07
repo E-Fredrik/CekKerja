@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/Button.tsx";
 import { ExportResult } from "@/components/ui/ExportResult.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
+import { QuickSummary } from "@/components/ui/QuickSummary.tsx";
 import { VerdictSign, type VerdictKind } from "@/components/ui/VerdictSign.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
 import type { HistoryDetail } from "@/lib/db/history.ts";
 import { numberLine } from "@/lib/legal/number-line.ts";
+import { summarizeResult } from "@/lib/summary/summarize.ts";
 import type { NumberFinding } from "@/lib/legal/checks.ts";
 
 const VERDICT_ORDER: Record<VerdictKind, number> = { red: 0, yellow: 1, green: 2 };
@@ -19,7 +21,7 @@ type State = { status: "loading" } | { status: "error" } | { status: "done"; det
 const worstFirst = <T extends { verdict: VerdictKind }>(items: T[]) => [...items].sort((a, b) => VERDICT_ORDER[a.verdict] - VERDICT_ORDER[b.verdict]);
 
 export function HistoryDetailView({ id }: { id: string }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -57,6 +59,7 @@ export function HistoryDetailView({ id }: { id: string }) {
   if (!state.detail) return <Notice variant="info">{t.history.noDetail}</Notice>;
   return (
     <div className="flex flex-col gap-6 wrap-anywhere">
+      <QuickSummary summary={summarizeResult({ kind: state.detail.kind, lang, result: state.detail.result } as Parameters<typeof summarizeResult>[0])} />
       <Body detail={state.detail} />
       <ExportResult kind={state.detail.kind} result={state.detail.result} />
     </div>

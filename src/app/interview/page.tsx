@@ -21,7 +21,9 @@ import { aboutText } from "@/lib/profile/about.ts";
 import { CvDialog } from "@/components/profile/CvDialog.tsx";
 import { useCvProfile } from "@/components/profile/cv-store.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
+import { QuickSummary } from "@/components/ui/QuickSummary.tsx";
 import { UnreadSources } from "@/components/ui/UnreadSources.tsx";
+import { summarizeResult } from "@/lib/summary/summarize.ts";
 import { useFreePlan } from "@/components/ui/useFreePlan.ts";
 
 const SURFACE = "panel p-5 sm:p-7";
@@ -188,11 +190,15 @@ function StepTitle({ step, title }: { step: number; title: string }) {
 }
 
 function Result({ prep, onAgain }: { prep: InterviewPrep; onAgain: () => void }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), []);
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="lg:col-span-2">
+        <QuickSummary summary={summarizeResult({ kind: "interview", lang, result: prep })} />
+      </div>
+
       <section className={`${SURFACE} flex flex-col gap-3 lg:col-span-2`} aria-labelledby="snapshot-title">
         <h2 id="snapshot-title" ref={headingRef} tabIndex={-1} className="text-title-2 text-ink">
           {[prep.role, prep.company].filter(Boolean).join(" · ")}
