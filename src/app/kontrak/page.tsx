@@ -12,6 +12,7 @@ import { FileDrop } from "@/components/ui/FileDrop.tsx";
 import { Finding } from "@/components/ui/Finding.tsx";
 import { CheckError } from "@/components/ui/CheckError.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
+import { QuickSummary } from "@/components/ui/QuickSummary.tsx";
 import { Segmented } from "@/components/ui/Segmented.tsx";
 import { SummaryPlate } from "@/components/ui/SummaryPlate.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
@@ -19,6 +20,7 @@ import { plural } from "@/lib/i18n.ts";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import type { NumberFinding } from "@/lib/legal/checks.ts";
 import { numberLine } from "@/lib/legal/number-line.ts";
+import { summarizeResult } from "@/lib/summary/summarize.ts";
 import { UMP_SOURCE_URL } from "@/lib/legal/wages.ts";
 import { useCheck } from "@/components/ui/useCheck.ts";
 import { PageHeader } from "@/components/ui/PageHeader.tsx";
@@ -108,7 +110,7 @@ export default function KontrakPage() {
 }
 
 function Result({ check, file, onAgain }: { check: ContractCheck; file: File | null; onAgain: () => void }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const fileName = file?.name ?? "";
   const { document: reviewed, ...exported } = check;
   const [copied, setCopied] = useState<boolean | null>(null);
@@ -150,7 +152,7 @@ function Result({ check, file, onAgain }: { check: ContractCheck; file: File | n
         green={count("green")}
       />
 
-      <p className="panel px-5 py-4 text-body text-ink">{check.summary}</p>
+      <QuickSummary summary={summarizeResult({ kind: "contract", lang, result: check })} />
 
       {reviewed && file ? (
         <DocumentView file={file} document={reviewed} clauses={check.clauses} numberChecks={check.numberChecks} />

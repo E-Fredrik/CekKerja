@@ -1,6 +1,7 @@
 import { buildReport, pdfFileName } from "../pdf/report.ts";
 import { renderResultPdf } from "../pdf/render.ts";
 import type { EmailRequest } from "./result-request.ts";
+import { summarizeResult } from "../summary/summarize.ts";
 import { resultAttachedTemplate, type Tally } from "./templates.ts";
 import type { MailPayload } from "./send.ts";
 
@@ -16,7 +17,7 @@ function tallyOf(request: EmailRequest): Tally | undefined {
 
 export async function buildEmail(request: EmailRequest): Promise<{ to: string; mail: MailPayload }> {
   const attachment = { filename: pdfFileName(request.kind), content: await renderResultPdf(request), contentType: "application/pdf" };
-  const mail = resultAttachedTemplate(buildReport(request).subject, request.lang, attachment.filename, tallyOf(request));
+  const mail = resultAttachedTemplate(buildReport(request).subject, request.lang, attachment.filename, tallyOf(request), summarizeResult(request));
   return { to: request.to, mail: { ...mail, attachments: [attachment] } };
 }
 

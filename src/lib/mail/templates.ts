@@ -1,5 +1,6 @@
 import type { Dict, Lang } from "../i18n.ts";
 import { strings } from "../i18n.ts";
+import type { QuickSummary } from "../summary/summarize.ts";
 
 export function escapeHtml(str: string): string {
   return str
@@ -116,15 +117,38 @@ function tallyRow(tally: Tally, lang: Lang): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px 0;"><tr>${cells}</tr></table>`;
 }
 
-export function resultAttachedTemplate(subject: string, lang: Lang, fileName: string, tally?: Tally): { subject: string; html: string; text: string } {
+function summaryCard(summary: QuickSummary, lang: Lang): string {
+  const s = strings[lang].summary;
+  const points = summary.points.map((point) => `<li style="margin:0 0 6px 0;">${escapeHtml(point)}</li>`).join("");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;margin:0 0 22px 0;"><tr><td style="padding:16px 20px;border:3px solid ${INK};border-radius:12px;background-color:${SURFACE};font-family:${BODY_FONT};color:${INK};">
+        <div style="font-size:13px;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:${SOFT};">${escapeHtml(s.title)}</div>
+        <div style="padding-top:6px;font-size:18px;font-weight:800;line-height:1.35;word-break:break-word;">${escapeHtml(summary.headline)}</div>
+        ${points ? `<ul style="margin:12px 0 0 0;padding-left:20px;font-size:15px;line-height:1.5;word-break:break-word;">${points}</ul>` : ""}
+        <div style="padding-top:12px;font-size:15px;line-height:1.5;word-break:break-word;"><strong>${escapeHtml(s.nextStep)}:</strong> ${escapeHtml(summary.next)}</div>
+      </td></tr></table>`;
+}
+
+function summaryText(summary: QuickSummary, lang: Lang): string {
+  const s = strings[lang].summary;
+  return [s.title, summary.headline, ...summary.points.map((point) => `- ${point}`), `${s.nextStep}: ${summary.next}`].join("\n");
+}
+
+export function resultAttachedTemplate(
+  subject: string,
+  lang: Lang,
+  fileName: string,
+  tally?: Tally,
+  summary?: QuickSummary,
+): { subject: string; html: string; text: string } {
   const t = strings[lang].report;
   const counts = tally ? VERDICTS.map((v) => `${strings[lang].verdict[v]}: ${tally[v]}`).join("\n") : "";
   const body = `
         ${tag(t.ready)}
         ${heading(subject)}
         ${tally ? tallyRow(tally, lang) : ""}
+        ${summary ? summaryCard(summary, lang) : ""}
         ${bubble(`${escapeHtml(t.attached)}<div style="padding-top:10px;font-size:14px;color:${SOFT};word-break:break-all;"><strong style="color:${INK};">PDF</strong> &nbsp;${escapeHtml(fileName)}</div>`)}`;
-  const text = [subject, counts, t.attached, fileName, strings[lang].footer.disclaimer].filter(Boolean).join("\n\n");
+  const text = [subject, counts, summary ? summaryText(summary, lang) : "", t.attached, fileName, strings[lang].footer.disclaimer].filter(Boolean).join("\n\n");
   return { subject, html: baseLayout(subject, t.attached, body, lang), text };
 }
 

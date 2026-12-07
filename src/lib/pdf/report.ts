@@ -2,6 +2,7 @@ import { strings } from "../i18n.ts";
 import { numberLine } from "../legal/number-line.ts";
 import { ruleById, type Scope } from "../legal/rules.ts";
 import type { ResultRequest } from "../mail/result-request.ts";
+import { summarizeResult } from "../summary/summarize.ts";
 
 export type Verdict = "red" | "yellow" | "green";
 
@@ -90,10 +91,21 @@ function interviewReport({ lang, result }: Of<"interview">): Report {
   return { subject: r.interviewSubject.replace("{job}", job), blocks };
 }
 
+function summaryBlocks({ kind, lang, result }: ResultRequest): Block[] {
+  const t = strings[lang];
+  const summary = summarizeResult({ kind, lang, result } as Pick<ResultRequest, "kind" | "lang" | "result">);
+  return [
+    heading(t.summary.title),
+    summary.level === "info" ? { type: "title", text: summary.headline } : { type: "verdict", verdict: summary.level, text: summary.headline },
+    ...bullets(summary.points),
+    label(`${t.summary.nextStep}:`, summary.next),
+    { type: "note", text: t.summary.detailsBelow },
+  ];
+}
+
 export function buildReport(request: ResultRequest): Report {
-  if (request.kind === "contract") return contractReport(request);
-  if (request.kind === "ad") return adReport(request);
-  return interviewReport(request);
+  const report = request.kind === "contract" ? contractReport(request) : request.kind === "ad" ? adReport(request) : interviewReport(request);
+  return { ...report, blocks: [...summaryBlocks(request), ...report.blocks] };
 }
 
 const jakartaDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" });
