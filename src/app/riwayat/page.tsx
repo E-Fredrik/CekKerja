@@ -9,6 +9,7 @@ import { Button, LINK_BUTTON } from "@/components/ui/Button.tsx";
 import { Notice } from "@/components/ui/Notice.tsx";
 import { VerdictSign } from "@/components/ui/VerdictSign.tsx";
 import { useLang } from "@/components/ui/lang.tsx";
+import { browserSupabase } from "@/lib/db/browser.ts";
 import { groupByDay } from "@/lib/history-days.ts";
 import { plural } from "@/lib/i18n.ts";
 import type { HistoryPage, HistoryRow } from "@/lib/db/history.ts";
@@ -86,6 +87,28 @@ function HistoryList() {
       });
     return () => controller.abort();
   }, [request]);
+
+  useEffect(() => {
+    const supabase = browserSupabase();
+    if (!supabase) return;
+    const channel = supabase
+      .channel("check-history")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "check_history" }, () => {
+        fetchHistory(null, new AbortController().signal)
+          .then((page) => {
+            if (!page) return;
+            setRows((previous) => {
+              const known = new Set(previous.map((row) => row.id));
+              return [...page.rows.filter((row) => !known.has(row.id)), ...previous];
+            });
+          })
+          .catch(() => undefined);
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   function loadNext() {
     setError(null);
